@@ -16,31 +16,58 @@ public class HotKey {
 	/// Hit-count
 	private var hitCount: Int = 0
 	private var hitTimer: Timer?
+	private var globalMonitor: Any?
+	private var localMonitor: Any?
 
 	/// Initialiser
 	public init(key: NSEvent.ModifierFlags, double: Bool = false, target: AnyObject, selector: Selector) {
 		self.target = target
 		self.selector = selector
-		NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-			guard key == event.modifierFlags.intersection(.deviceIndependentFlagsMask) else {
+		let handler: (NSEvent) -> Void = { [weak self] event in
+			let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+			guard flags == key else {
+				// Another modifier was pressed together with key; cancel pending double-tap.
+				if !flags.isEmpty {
+					self?.hitCount = 0
+					self?.hitTimer?.invalidate()
+					self?.hitTimer = nil
+				}
 				return
 			}
 			if double {
 				self?.hitCount += 1
 				self?.hitTimer?.invalidate()
-				self?.hitTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false, block: { [weak self] _ in
-					defer {
+				if self?.hitCount == 2 {
+					self?.hitCount = 0
+					self?.hitTimer = nil
+					DispatchQueue.main.async {
+						_ = self?.target?.perform(self?.selector)
+					}
+				} else {
+					self?.hitTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false, block: { [weak self] _ in
 						self?.hitCount = 0
 						self?.hitTimer = nil
-					}
-					guard self?.hitCount == 2 else {
-						return
-					}
-					_ = self?.target?.perform(self?.selector)
-				})
+					})
+				}
 			} else {
-				_ = self?.target?.perform(self?.selector)
+				DispatchQueue.main.async {
+					_ = self?.target?.perform(self?.selector)
+				}
 			}
+		}
+		globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: handler)
+		localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+			handler(event)
+			return event
+		}
+	}
+
+	deinit {
+		if let monitor = globalMonitor {
+			NSEvent.removeMonitor(monitor)
+		}
+		if let monitor = localMonitor {
+			NSEvent.removeMonitor(monitor)
 		}
 	}
 

@@ -190,6 +190,9 @@ extension NSFunctionRow {
 		if dimmed {
 			AppController.shared.tearDownTouchBar()
 		} else {
+			guard AppController.shared.isHiddenByUser == false, AppController.shared.isLocked == false else {
+				return
+			}
 			AppController.shared.prepareTouchBar()
 		}
 	}

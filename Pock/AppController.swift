@@ -79,6 +79,7 @@ internal class AppController: NSResponder {
 	}
     
     internal private(set) var isLocked: Bool = false
+    internal private(set) var isHiddenByUser: Bool = false
     
     /// Listen for lock notifications
     private lazy var disposeBag = Set<AnyCancellable>()
@@ -93,11 +94,11 @@ internal class AppController: NSResponder {
         // listen for `screen is unlocked`
         notificationCenter.publisher(for: .init("com.apple.screenIsUnlocked")).sink { [weak self] _ in
             self?.isLocked = false
-            if self?.pockTouchBarController?.isVisible == false {
+            if self?.isHiddenByUser == false, self?.pockTouchBarController?.isVisible != true {
                 Roger.debug("Screen is unlocked. Preparing PockTouchBarController...")
                 TouchBarHelper.markTouchBarAsDimmed(false)
             } else {
-                Roger.debug("Screen is unlocked. PockTouchBarController is already visible...")
+                Roger.debug("Screen is unlocked. Skipping restore (hiddenByUser=\(self?.isHiddenByUser ?? false)).")
             }
         }.store(in: &disposeBag)
     }
@@ -129,6 +130,15 @@ internal class AppController: NSResponder {
 	
 	/// Setup
 	internal func prepareTouchBar() {
+		guard isHiddenByUser == false, isLocked == false else {
+			return
+		}
+		if let controller = pockTouchBarController {
+			if !controller.isVisible {
+				controller.present()
+			}
+			return
+		}
 		pockTouchBarController = PockTouchBarController.load()
 		navigationController = PKTouchBarNavigationController(rootController: pockTouchBarController)
 	}
@@ -143,6 +153,7 @@ internal class AppController: NSResponder {
 	/// Reload
 	@objc internal func reload(shouldFetchLatestVersions: Bool) {
 		func _reload() {
+			isHiddenByUser = false
 			tearDownTouchBar()
 			dsleep(0.1)
 			prepareTouchBar()
@@ -185,17 +196,16 @@ internal class AppController: NSResponder {
 
 	/// Toggle
 	@objc internal func toggleVisibility() {
-		if pockTouchBarController == nil {
-			prepareTouchBar()
+		if isVisible {
+			isHiddenByUser = true
+			pockTouchBarController?.minimize()
+			TouchBarHelper.setPresentationMode(to: Preferences[.userDefinedPresentationMode] as PresentationMode)
 		} else {
-			if navigationController.visibleController?.isVisible == true {
-				if NSFunctionRow.activeFunctionRows().count > 1 {
-					TouchBarHelper.markTouchBarAsDimmed(true)
-				} else {
-					reload(shouldFetchLatestVersions: false)
-				}
+			isHiddenByUser = false
+			if pockTouchBarController == nil {
+				prepareTouchBar()
 			} else {
-				TouchBarHelper.markTouchBarAsDimmed(false)
+				pockTouchBarController.present()
 			}
 		}
 	}
