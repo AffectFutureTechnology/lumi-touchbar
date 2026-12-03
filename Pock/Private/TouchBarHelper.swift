@@ -100,13 +100,13 @@ public class TouchBarHelper {
 	}
 	
 	@objc public static func hideCloseButtonIfNeeded() {
-		if let view = NSFunctionRow._topLevelViews().first(where: {
-			object_getClass($0) === NSClassFromString("NSFunctionRowBackgroundColorView")
-		}) as? NSView,
-		   let stackView = view.subviews.first(where: { $0 is NSStackView }) as? NSStackView,
-		   let closeButton = stackView.subviews.first(where: { $0 is NSButton }) as? NSButton,
-		   closeButton.title != "esc" {
-			closeButton.isHidden = true
+		for case let view as NSView in NSFunctionRow._topLevelViews()
+		where object_getClass(view) === NSClassFromString("NSFunctionRowBackgroundColorView") {
+			if let stackView = view.subviews.first(where: { $0 is NSStackView }) as? NSStackView,
+			   let closeButton = stackView.subviews.first(where: { $0 is NSButton }) as? NSButton,
+			   closeButton.title != "esc" {
+				closeButton.isHidden = true
+			}
 		}
 	}
 
