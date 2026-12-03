@@ -104,7 +104,8 @@ public class TouchBarHelper {
 			object_getClass($0) === NSClassFromString("NSFunctionRowBackgroundColorView")
 		}) as? NSView,
 		   let stackView = view.subviews.first(where: { $0 is NSStackView }) as? NSStackView,
-		   let closeButton = stackView.subviews.first(where: { $0 is NSButton }) {
+		   let closeButton = stackView.subviews.first(where: { $0 is NSButton }) as? NSButton,
+		   closeButton.title != "esc" {
 			closeButton.isHidden = true
 		}
 	}
