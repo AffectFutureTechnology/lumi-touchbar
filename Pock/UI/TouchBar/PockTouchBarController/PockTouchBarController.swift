@@ -31,7 +31,11 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	private var emptyTouchBarController: EmptyTouchBarController?
 	
 	internal var allowedCustomizationIdentifiers: [NSTouchBarItem.Identifier] {
-		return Array(widgets.keys) + [.flexibleSpace]
+		var identifiers = Array(widgets.keys) + [.flexibleSpace]
+		if !identifiers.contains(.pockEscape) {
+			identifiers.insert(.pockEscape, at: 0)
+		}
+		return identifiers
 	}
 	
 	// MARK: Mouse Support
@@ -70,6 +74,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		for widget in WidgetsLoader.loadedWidgets {
 			widgets[NSTouchBarItem.Identifier(widget.bundleIdentifier)] = widget
 		}
+		ensureEscapeItemInCurrentItemsIfNeeded()
 		let placement: Int64
 		let presentationMode: PresentationMode
 		switch Preferences[.layoutStyle] as LayoutStyle {
@@ -109,15 +114,28 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		widgets.removeAll()
 	}
 
+	/// Ensure custom Esc item is at the far left when `alwaysShowEscapeKey` is enabled.
+	private func ensureEscapeItemInCurrentItemsIfNeeded() {
+		guard Preferences[.alwaysShowEscapeKey] else {
+			return
+		}
+		let configKey = "NSTouchBarConfig: \(NSTouchBar.CustomizationIdentifier.pockTouchBarController)"
+		var config = (UserDefaults.standard.dictionary(forKey: configKey)) ?? [:]
+		var items = (config["CurrentItems"] as? [String]) ?? []
+		let escapeId = NSTouchBarItem.Identifier.pockEscape.rawValue
+		if !items.contains(escapeId) {
+			items.insert(escapeId, at: 0)
+			config["CurrentItems"] = items
+			UserDefaults.standard.set(config, forKey: configKey)
+		}
+	}
+
 	/// Setup Touch Bar
 	override func makeTouchBar() -> NSTouchBar? {
 		let touchBar = NSTouchBar()
 		touchBar.delegate = self
 		touchBar.customizationIdentifier = .pockTouchBarController
 		touchBar.customizationAllowedItemIdentifiers = allowedCustomizationIdentifiers
-		if Preferences[.alwaysShowEscapeKey] {
-			touchBar.escapeKeyReplacementItemIdentifier = .pockEscape
-		}
 		for key in widgets.keys {
 			Roger.info("[\(key.rawValue)] - Allowed for customization")
 		}
@@ -132,6 +150,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		}
 		if identifier == .pockEscape {
 			let item = NSCustomTouchBarItem(identifier: .pockEscape)
+			item.customizationLabel = "Esc"
 			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
 			button.widthAnchor.constraint(equalToConstant: 64).isActive = true
 			item.view = button
