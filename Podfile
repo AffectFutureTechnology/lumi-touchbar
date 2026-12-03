@@ -7,14 +7,19 @@ target 'Pock' do
   use_frameworks!
 
   # PockKit
-  pod 'PockKit', :git => 'git@github.com:pock/pockkit.git'
-
-  # Analytics
-  pod 'AppCenter/Analytics'
-  pod 'AppCenter/Crashes'
+  pod 'PockKit', :git => 'https://github.com/pock/pockkit.git'
 
   # Utils
   pod 'Magnet'
   pod 'Zip'
 
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |t|
+    t.build_configurations.each do |c|
+      c.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '10.15'
+      c.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+    end
+  end
 end

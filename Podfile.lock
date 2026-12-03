@@ -1,0 +1,47 @@
+PODS:
+  - Magnet (3.4.0):
+    - Sauce (~> 2.4.0)
+  - PockKit (0.3.1):
+    - PockKit/3rd (= 0.3.1)
+    - PockKit/Sources (= 0.3.1)
+    - TinyConstraints
+  - PockKit/3rd (0.3.1):
+    - TinyConstraints
+  - PockKit/Sources (0.3.1):
+    - PockKit/3rd
+    - TinyConstraints
+  - Sauce (2.4.1)
+  - TinyConstraints (4.0.2)
+  - Zip (2.1.2)
+
+DEPENDENCIES:
+  - Magnet
+  - PockKit (from `https://github.com/pock/pockkit.git`)
+  - Zip
+
+SPEC REPOS:
+  trunk:
+    - Magnet
+    - Sauce
+    - TinyConstraints
+    - Zip
+
+EXTERNAL SOURCES:
+  PockKit:
+    :git: https://github.com/pock/pockkit.git
+
+CHECKOUT OPTIONS:
+  PockKit:
+    :commit: 335bc4c0edb4c9ad1beabe294f70cd39300dc577
+    :git: https://github.com/pock/pockkit.git
+
+SPEC CHECKSUMS:
+  Magnet: d9212b3bb4fc0be22676279960185eeda6823b91
+  PockKit: d1c3fba698c1c57cf35825c66716ac217d4f427f
+  Sauce: e4ffcf0332a298a0cb2f29b4200119bedbac23c5
+  TinyConstraints: 7b7ccc0c485bb3bb47082138ff28bc33cd49897f
+  Zip: b3fef584b147b6e582b2256a9815c897d60ddc67
+
+PODFILE CHECKSUM: 080ba0fc4d8ce77efa11dd5b8122a5fbd48a3725
+
+COCOAPODS: 1.15.2

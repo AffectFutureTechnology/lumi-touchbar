@@ -43,6 +43,7 @@ internal struct Preferences {
 		case userDefinedPresentationMode
 		case didShowOnBoard
         case showDebugConsoleOnLaunch
+		case alwaysShowEscapeKey
 	}
 	static subscript<T>(_ key: Keys) -> T {
         get {
@@ -76,6 +77,8 @@ internal struct Preferences {
                     return false as! T
                 case .showDebugConsoleOnLaunch:
                     return false as! T
+                case .alwaysShowEscapeKey:
+                    return true as! T
                 }
             }
             return value

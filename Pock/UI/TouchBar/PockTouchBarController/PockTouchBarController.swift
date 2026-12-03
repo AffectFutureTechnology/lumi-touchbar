@@ -6,12 +6,16 @@
 //
 
 import Foundation
-import AppCenterAnalytics
+import ApplicationServices
 import PockKit
 
 /// Customization identifier
 extension NSTouchBar.CustomizationIdentifier {
 	static let pockTouchBarController = "PockTouchBarController"
+}
+
+extension NSTouchBarItem.Identifier {
+	static let pockEscape = NSTouchBarItem.Identifier("com.pigigaldi.pock.escape")
 }
 
 /// Pock (main Touch Bar controller)
@@ -111,6 +115,9 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		touchBar.delegate = self
 		touchBar.customizationIdentifier = .pockTouchBarController
 		touchBar.customizationAllowedItemIdentifiers = allowedCustomizationIdentifiers
+		if Preferences[.alwaysShowEscapeKey] {
+			touchBar.escapeKeyReplacementItemIdentifier = .pockEscape
+		}
 		for key in widgets.keys {
 			Roger.info("[\(key.rawValue)] - Allowed for customization")
 		}
@@ -123,6 +130,14 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			Roger.info("[\(identifier.rawValue)][item] - cached")
 			return item
 		}
+		if identifier == .pockEscape {
+			let item = NSCustomTouchBarItem(identifier: .pockEscape)
+			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
+			button.widthAnchor.constraint(equalToConstant: 64).isActive = true
+			item.view = button
+			cachedItems[identifier] = item
+			return item
+		}
 		guard let widget = widgets[identifier] else {
 			Roger.error("Can't find `NSTouchBarItem` for given identifier: `\(identifier)`")
 			return nil
@@ -131,6 +146,17 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		let item = PKWidgetTouchBarItem(widget: widget)
 		cachedItems[identifier] = item
 		return item
+	}
+
+	@objc private func didTapEscapeKey() {
+		let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+		guard AXIsProcessTrustedWithOptions(options) else {
+			Roger.debug("[PockTouchBarController] Accessibility permission required to send Escape key.")
+			return
+		}
+		let source = CGEventSource(stateID: .hidSystemState)
+		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: true)?.post(tap: .cghidEventTap)
+		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: false)?.post(tap: .cghidEventTap)
 	}
 	
 	// MARK: Blank Touch Bar
@@ -187,9 +213,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
     
     private func screenEdgeController(_ controller: PKScreenEdgeController, mouseScrollWithDelta delta: CGFloat, atLocation location: NSPoint, in view: NSView, event: NSEvent) {
         mouseDelegates.forEach({
-            if $0.screenEdgeController?(controller, mouseScrollWithDelta: delta, atLocation: location, in: view, event: event) == nil {
-                $0.screenEdgeController?(controller, mouseScrollWithDelta: delta, atLocation: location, in: view)
-            }
+            $0.screenEdgeController?(controller, mouseScrollWithDelta: delta, atLocation: location, in: view)
         })
     }
 	
