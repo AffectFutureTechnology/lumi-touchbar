@@ -27,6 +27,10 @@
 "menu.customization.pock" = "自定义 Pock…";
 "menu.customization.control-strip" = "自定义控制条…";
 "menu.customization.escape-key" = "ESC 键设置…";
+// AI Tools
+"menu.ai-tools" = "AI 工具";
+"menu.ai-tools.antigravity-quota" = "Antigravity 额度面板";
+"menu.ai-tools.antigravity-countdown" = "显示重置倒计时";
 // Advanced
 "menu.advanced" = "高级";
 "menu.advanced.re-install-default-widgets" = "重新安装默认组件…";
@@ -214,3 +218,6 @@
 "escape-settings.accessibility.granted" = "辅助功能权限：已授权";
 "escape-settings.accessibility.missing" = "辅助功能权限：未授权（ESC 按键需要此权限）";
 "escape-settings.accessibility.open" = "打开系统设置";
+
+// MARK: Antigravity Quota
+"antigravity.quota.no-data" = "Antigravity 额度未同步（轻点刷新）";

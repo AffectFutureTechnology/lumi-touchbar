@@ -75,7 +75,7 @@ internal class AppController: NSResponder {
 	private(set) var pockTouchBarController: PockTouchBarController!
 
 	internal var isVisible: Bool {
-		return pockTouchBarController != nil && pockTouchBarController.isVisible
+		return navigationController?.visibleController?.isVisible == true
 	}
     
     internal private(set) var isLocked: Bool = false
@@ -198,14 +198,15 @@ internal class AppController: NSResponder {
 	@objc internal func toggleVisibility() {
 		if isVisible {
 			isHiddenByUser = true
-			pockTouchBarController?.minimize()
+			navigationController?.minimize()
 			TouchBarHelper.setPresentationMode(to: Preferences[.userDefinedPresentationMode] as PresentationMode)
 		} else {
 			isHiddenByUser = false
 			if pockTouchBarController == nil {
 				prepareTouchBar()
 			} else {
-				pockTouchBarController.present()
+				navigationController?.deminimize()
+				pockTouchBarController?.syncAntigravityQuotaPanel()
 			}
 		}
 	}
@@ -308,6 +309,7 @@ extension AppController: NSTouchBarDelegate {
 		if pockTouchBarController == nil {
 			return
 		}
+		pockTouchBarController.dismissAntigravityQuotaPanel()
 		pockTouchBarController.minimize()
 		NSApp.touchBar = makeTouchBar()
 		addCustomizationObservers()

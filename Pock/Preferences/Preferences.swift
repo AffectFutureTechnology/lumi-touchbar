@@ -11,6 +11,7 @@ extension NSNotification.Name {
 	static let shouldReloadPock = NSNotification.Name("shouldReloadPock")
 	static let shouldEnableAutomaticUpdates = NSNotification.Name("shouldEnableAutomaticUpdates")
 	static let didChangeEscapeKeySettings = NSNotification.Name("didChangeEscapeKeySettings")
+	static let didChangeAntigravityQuotaSettings = NSNotification.Name("didChangeAntigravityQuotaSettings")
 }
 
 internal enum EscapeKeyMode: String, CaseIterable {
@@ -81,6 +82,8 @@ internal struct Preferences {
 		case escapeKeyMode
 		case escapeKeyApps
 		case escapeKeyWidth
+		case antigravityQuotaEnabled
+		case antigravityQuotaShowCountdown
 	}
 	static subscript<T>(_ key: Keys) -> T {
         get {
@@ -126,6 +129,10 @@ internal struct Preferences {
                     return [String]() as! T
                 case .escapeKeyWidth:
                     return Double(64) as! T
+                case .antigravityQuotaEnabled:
+                    return true as! T
+                case .antigravityQuotaShowCountdown:
+                    return true as! T
                 }
             }
             return value

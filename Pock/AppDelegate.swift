@@ -16,6 +16,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	
 	private var preferencesMenuItem: NSMenuBadgeItem!
 	private var manageWidgetsMenuItem: NSMenuBadgeItem!
+	private var antigravityQuotaMenuItem: NSMenuItem!
+	private var antigravityCountdownMenuItem: NSMenuItem!
 
 	func applicationDidFinishLaunching(_ aNotification: Notification) {
 		/// Set Roger allowed log levels
@@ -198,6 +200,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			selector: #selector(openEscapeKeySettings),
 			keyEquivalent: "e"
 		))
+
+		// MARK: AI Tools
+		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.ai-tools".localized))
+		antigravityQuotaMenuItem = NSMenuItemCustomView.new(
+			title: "",
+			target: self,
+			selector: #selector(toggleAntigravityQuota),
+			keyEquivalent: nil
+		)
+		mainBarMenu.addItem(antigravityQuotaMenuItem)
+		antigravityCountdownMenuItem = NSMenuItemCustomView.new(
+			title: "",
+			target: self,
+			selector: #selector(toggleAntigravityCountdown),
+			keyEquivalent: nil
+		)
+		mainBarMenu.addItem(antigravityCountdownMenuItem)
+		updateAIToolsMenuTitles()
 		
 		// MARK: Advanced
 		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.advanced".localized))
@@ -277,6 +297,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Open Escape key settings
 	@objc private func openEscapeKeySettings() {
 		AppController.shared.openController(EscapeKeySettingsViewController())
+	}
+
+	// MARK: AI Tools toggles
+	private func updateAIToolsMenuTitles() {
+		let enabled: Bool = Preferences[.antigravityQuotaEnabled]
+		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
+		antigravityQuotaMenuItem.title = (enabled ? "✓ " : "    ") + "menu.ai-tools.antigravity-quota".localized
+		antigravityCountdownMenuItem.title = (showCountdown ? "✓ " : "    ") + "menu.ai-tools.antigravity-countdown".localized
+	}
+
+	@objc private func toggleAntigravityQuota() {
+		let current: Bool = Preferences[.antigravityQuotaEnabled]
+		Preferences[.antigravityQuotaEnabled] = !current
+		updateAIToolsMenuTitles()
+		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
+	}
+
+	@objc private func toggleAntigravityCountdown() {
+		let current: Bool = Preferences[.antigravityQuotaShowCountdown]
+		Preferences[.antigravityQuotaShowCountdown] = !current
+		updateAIToolsMenuTitles()
+		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
 	}
 	
 	// MARK: Open widgets manager

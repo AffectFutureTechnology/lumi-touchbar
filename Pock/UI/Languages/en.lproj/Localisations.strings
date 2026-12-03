@@ -29,6 +29,10 @@
 "menu.customization.pock" = "Customize Pock…";
 "menu.customization.control-strip" = "Customize Control Strip…";
 "menu.customization.escape-key" = "Escape Key Settings…";
+// AI Tools
+"menu.ai-tools" = "AI Tools";
+"menu.ai-tools.antigravity-quota" = "Antigravity Quota Bar";
+"menu.ai-tools.antigravity-countdown" = "Show Reset Countdown";
 // Advanced
 "menu.advanced" = "Advanced";
 "menu.advanced.re-install-default-widgets" = "Re-install default widgets…";
@@ -216,3 +220,6 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "escape-settings.accessibility.granted" = "Accessibility permission: Granted";
 "escape-settings.accessibility.missing" = "Accessibility permission: Required for ESC key";
 "escape-settings.accessibility.open" = "Open Settings";
+
+// MARK: Antigravity Quota
+"antigravity.quota.no-data" = "Antigravity quota not synced (tap to refresh)";

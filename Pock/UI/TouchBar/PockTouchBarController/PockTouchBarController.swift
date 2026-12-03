@@ -36,6 +36,10 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	private var escapeWidthConstraint: NSLayoutConstraint?
 	private var lastFrontmostBundleIdentifier: String?
 	private var isObservingEscapeNotifications: Bool = false
+
+	/// Antigravity quota overlay state
+	private var antigravityQuotaController: AntigravityQuotaTouchBarController?
+	private var isQuotaTemporarilyDismissed: Bool = false
 	
 	internal var allowedCustomizationIdentifiers: [NSTouchBarItem.Identifier] {
 		var identifiers = Array(widgets.keys) + [.flexibleSpace]
@@ -95,6 +99,12 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			name: .didChangeEscapeKeySettings,
 			object: nil
 		)
+		NotificationCenter.default.addObserver(
+			self,
+			selector: #selector(antigravityQuotaSettingsDidChange),
+			name: .didChangeAntigravityQuotaSettings,
+			object: nil
+		)
 	}
 
 	private func unregisterEscapeObservers() {
@@ -102,6 +112,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		isObservingEscapeNotifications = false
 		NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didActivateApplicationNotification, object: nil)
 		NotificationCenter.default.removeObserver(self, name: .didChangeEscapeKeySettings, object: nil)
+		NotificationCenter.default.removeObserver(self, name: .didChangeAntigravityQuotaSettings, object: nil)
 	}
 
 	@objc private func activeApplicationDidChange(_ notification: Notification) {
@@ -109,12 +120,17 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			  let bundleId = app.bundleIdentifier else {
 			return
 		}
-		// Keep previous app's ESC rule when focusing Pock's own settings windows
+		// Keep previous app's state when focusing Pock's own settings windows
 		if bundleId == Bundle.main.bundleIdentifier {
 			return
 		}
+		let previous = lastFrontmostBundleIdentifier
 		lastFrontmostBundleIdentifier = bundleId
+		if previous != bundleId {
+			isQuotaTemporarilyDismissed = false
+		}
 		updateEscapeKeyAppearance()
+		syncAntigravityQuotaPanel()
 	}
 
 	@objc private func escapeKeySettingsDidChange() {
@@ -125,6 +141,50 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			return
 		}
 		updateEscapeKeyAppearance()
+	}
+
+	@objc private func antigravityQuotaSettingsDidChange() {
+		isQuotaTemporarilyDismissed = false
+		syncAntigravityQuotaPanel()
+	}
+
+	internal func syncAntigravityQuotaPanel() {
+		let enabled: Bool = Preferences[.antigravityQuotaEnabled]
+		let isAntigravityActive = (lastFrontmostBundleIdentifier == AntigravityQuotaService.antigravityBundleIdentifier)
+		let shouldShow = enabled
+			&& isAntigravityActive
+			&& !isQuotaTemporarilyDismissed
+			&& !AppController.shared.isHiddenByUser
+			&& !AppController.shared.isLocked
+
+		if shouldShow {
+			guard antigravityQuotaController == nil, let nav = AppController.shared.navigationController else {
+				return
+			}
+			let controller: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
+			controller.onRequestBackToDock = { [weak self] in
+				self?.temporarilyDismissAntigravityQuotaPanel()
+			}
+			antigravityQuotaController = controller
+			nav.push(controller)
+		} else {
+			dismissAntigravityQuotaPanel()
+		}
+	}
+
+	private func temporarilyDismissAntigravityQuotaPanel() {
+		isQuotaTemporarilyDismissed = true
+		dismissAntigravityQuotaPanel()
+	}
+
+	internal func dismissAntigravityQuotaPanel() {
+		guard let controller = antigravityQuotaController else { return }
+		antigravityQuotaController = nil
+		if AppController.shared.navigationController?.visibleController === controller {
+			AppController.shared.navigationController?.popLastController()
+		} else {
+			controller.dismiss()
+		}
 	}
 
 	private func updateEscapeKeyAppearance() {
@@ -181,6 +241,9 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		}
 		TouchBarHelper.setPresentationMode(to: presentationMode)
 		checkForBlankTouchBar()
+		async(after: 0.15) { [weak self] in
+			self?.syncAntigravityQuotaPanel()
+		}
 	}
 	
 	override func minimize() {
@@ -189,6 +252,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 	
 	override func dismiss() {
+		dismissAntigravityQuotaPanel()
 		emptyTouchBarController?.dismiss()
 		guard isVisible else {
 			return
