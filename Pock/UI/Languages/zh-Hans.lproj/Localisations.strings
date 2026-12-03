@@ -1,0 +1,190 @@
+/*
+ 
+  Simplified Chinese.strings
+  Pock
+
+*/
+
+// MARK: Base
+"base.website_url" = "https://pock.app";
+"base.widget" = "组件";
+
+// MARK: General
+"general.welcome-to-pock" = "欢迎使用 Pock";
+"general.pock-widgets-manager" = "MacBook 触控栏组件管理器";
+
+// MARK: MainBarMenu
+// General
+"menu.general" = "通用";
+"menu.about" = "关于 Pock";
+"menu.preferences" = "偏好设置…";
+// Widgets
+"menu.widgets" = "组件";
+"menu.widgets.manage-widgets" = "管理组件…";
+"menu.widgets.install-widget" = "安装组件…";
+// Customisation
+"menu.customization" = "自定义";
+"menu.customization.pock" = "自定义 Pock…";
+"menu.customization.control-strip" = "自定义控制条…";
+// Advanced
+"menu.advanced" = "高级";
+"menu.advanced.re-install-default-widgets" = "重新安装默认组件…";
+"menu.advanced.open-widgets-folder" = "打开组件文件夹…";
+"menu.advanced.reload_pock" = "重载 Pock…";
+"menu.advanced.relaunch_pock" = "重启 Pock…";
+"menu.advanced.reload_touchbar" = "重载控制条…";
+"menu.advanced.relaunch_touchbar" = "重启触控栏…";
+"menu.developers" = "开发者";
+"menu.advanced.show_debug_console" = "显示调试控制台…";
+// Quit
+"menu.goodbye" = "再见";
+"menu.quit" = "退出 Pock";
+
+// MARK: Onboard Screen
+"onboard.title" = "充分发挥 MacBook Pro 触控栏的潜力";
+"onboard.body" = "Pock 内置常用默认组件，让你在触控栏上快速查看重要信息并操控常用功能与服务。";
+"onboard.footer" = "请按照触控栏上的提示安装默认组件";
+"onboard.open-preferences" = "打开偏好设置…";
+"onboard.continue-with-default-settings" = "使用默认设置继续";
+
+// MARK: Preferences
+"preferences.window.title" = "偏好设置";
+
+"preferences.general.title" = "通用";
+"preferences.general.allow-blank-touchbar.title" = "允许空白触控栏";
+"preferences.general.allow-blank-touchbar.desc" = "启用后，移除所有已添加的组件即可完全熄灭触控栏。";
+"preferences.general.launch-at-login" = "登录时启动";
+
+"preferences.layout.title" = "布局";
+
+"preferences.double-control.title" = "切换回系统默认触控栏";
+"preferences.double-control.desc" = "双击 `^Control` 键可在 Pock 与系统触控栏之间切换。";
+"preferences.default-touchbar.shows" = "默认触控栏显示：";
+"preferences.default-touchbar.desc" = "为保证正常运行，Pock 可能会覆盖系统默认触控栏偏好设置。
+你随时可以在「系统设置 > 键盘」中重新配置默认触控栏行为。";
+
+"preferences.cursor-options.title" = "指针选项";
+"preferences.cursor-options.enable-mouse-support" = "启用指针支持";
+"preferences.cursor-options.show-tracking-area" = "显示追踪区域";
+
+"preferences.updates.check-for-updates-once-a-day" = "每天检查一次更新";
+
+"preferences.updates.already-on-latest-version.title" = "当前版本：%@";
+"preferences.updates.already-on-latest-version.message" = "Pock 已是最新版本。";
+"preferences.updates.new-version-available.title" = "发现新版本";
+"preferences.updates.new-version-available.message" = "是否将 Pock 从 %@ 更新到 %@？";
+
+// MARK: Layout Style
+"layout-style.show-control-strip" = "显示控制条";
+"layout-style.full-width" = "全宽显示";
+
+// MARK: Presentation Mode
+"presentation-mode.app" = "App 控制";
+"presentation-mode.app-with-control-strip" = "App 控制与控制条";
+"presentation-mode.full-control-strip" = "展开的控制条";
+"presentation-mode.function-keys" = "F1、F2 等功能键 (Fn)";
+"presentation-mode.workflows" = "快速操作";
+"presentation-mode.workflows-with-control-strip" = "快速操作与控制条";
+"presentation-mode.spaces" = "空间";
+"presentation-mode.spaces-with-control-strip" = "空间与控制条";
+
+// MARK: Widgets Manager
+"widgets-manager.list.title" = "组件管理器";
+"widgets-manager.list.select-widget" = "请从列表中选择一个组件";
+"widgets-manager.list.will-be-updated" = "即将更新「%@」组件";
+"widgets-manager.list.did-update" = "「%@」组件已更新。\n重载 Pock 以生效。";
+"widgets-manager.loading-preferences" = "正在加载偏好设置…";
+"widgets-manager.list.no-preferences" = "该组件没有可配置项";
+"widgets-manager.list.reset-preferences" = "恢复默认设置";
+
+// MARK: Empty Touch Bar
+"widgets.defaults.tap-to-install" = "轻点以安装默认组件…";
+"widgets.empty.add-widgets-to-pock" = "轻点以向 Pock 添加组件…";
+
+// MARK: Widget Install/Update
+
+"widget.install.default.title" = "安装默认组件";
+"widget.install.default.body" = "是否安装默认组件？";
+
+"widget.installing.default.body" = "已处理：%d/%d";
+"widget.installed.default.success.body" = "默认组件安装成功！\n点击「重新启动」重启 Pock，即可体验全新触控栏。";
+
+"widget.install.drag-here.title" = "安装新组件";
+"widget.install.drag-here.body" = "将组件文件拖放到此窗口中，或点击「选择…」按钮选取文件。";
+"widget.install.drag-here.valid-formats" = "支持格式：.pock、.pkarchive";
+
+"widget.remove.title" = "移除 %@ 组件";
+"widget.remove.body" = "确定要移除 %@ 组件吗？";
+"widget.remove.click-to-continue" = "点击「移除」继续…";
+
+"widget.install.title" = "安装 %@ 组件";
+"widget.install.body" = "确定要安装 %@ 组件吗？";
+"widget.install.click-to-continue" = "点击「安装」继续…";
+
+"widget.update.title" = "%@ 组件有可用新版本！";
+"widget.update.body" = "是否从 %@ 升级到新版本 %@？";
+"widget.update.changelog.title" = "更新日志：";
+
+"widget.removing.title" = "正在移除 %@ 组件…";
+"widget.removing.body" = "可能需要一点时间…";
+
+"widget.installing.title" = "正在安装 %@ 组件…";
+"widget.installing.body" = "可能需要一点时间…";
+
+"widget.downloading.title" = "正在下载 %@ 组件…";
+"widget.downloading.body" = "可能需要一点时间…\n\n正在计算预计进度：";
+
+"widget.remove.error.title" = "组件移除失败！";
+"widget.install.error.title" = "组件安装失败！";
+
+"widget.error.title" = "出错了…";
+"widget.error.body" = "处理过程中发生错误。\n\n%@";
+
+"widget.remove.success.title" = "组件已成功移除！";
+"widget.remove.success.body" = "%@ 组件已彻底移除。\n点击「重新启动」重启 Pock。";
+
+"widget.install.success.title" = "安装成功！";
+"widget.install.success.body" = "%@ 组件已准备就绪。\n重载 Pock 后点击「自定义 Pock…」即可将其添加到触控栏。";
+
+"widget.update.success.title" = "更新完成！";
+"widget.update.success.body" = "%@ 组件已更新至最新版本。\n点击「重新启动」重启 Pock。";
+
+// MARK: Actions
+"general.action.cancel" = "取消";
+"general.action.start" = "开始";
+"general.action.choose" = "选择…";
+"general.action.remove" = "移除";
+"general.action.removing" = "正在移除…";
+"general.action.install" = "安装";
+"general.action.installing" = "正在安装…";
+"general.action.later" = "稍后再说";
+"general.action.update" = "更新";
+"general.action.downloading" = "正在下载…";
+"general.action.check-for-updates" = "检查更新";
+"general.action.checking" = "正在检查…";
+"general.action.close" = "关闭";
+"general.action.reload" = "重载";
+"general.action.relaunch" = "重新启动";
+"general.action.customize" = "自定义";
+
+// MARK: Errors
+"error.unknown" = "发生未知错误。";
+"error.cant-copy" = "无法将文件复制到目标文件夹。\n%@";
+"error.cant-remove" = "无法移除组件文件。\n%@";
+"error.unknown-server-error" = "未知错误";
+
+"error.updater.invalid-endpoint-url" = "无效的 URL。";
+"error.updater.response-error" = "服务器返回无效响应：%@";
+"error.updater.parsing-error" = "响应数据解析失败。";
+"error.updater.invalid-core-version" = "该组件有新版本可用，但当前 Pock 版本不受支持。请先更新至最低支持版本（%@）后再安装。";
+
+"error.downloader.invalid-file-url" = "远程服务器上找不到请求的文件。";
+"error.downloader.response-error" = "无法请求文件，服务器响应：%@";
+"error.downloader.download-error" = "无法下载请求的文件：%@";
+"error.file-system-error" = "无法处理文件：%@\n\n请检查应用权限后重试。";
+
+// MARK: Debug console
+"debug.console.floating-window" = "置顶浮动窗口";
+"debug.console.show-on-launch" = "启动时显示";
+"debug.console.scroll-automatically" = "自动滚动";
+"debug.console.clear-console" = "清空控制台";

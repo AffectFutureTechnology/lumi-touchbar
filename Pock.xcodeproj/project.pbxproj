@@ -178,6 +178,7 @@
 		346595872792E0830011E213 /* Relaunch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Relaunch.entitlements; sourceTree = "<group>"; };
 		3469C30926B2B245005D3A3D /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localisations.strings; sourceTree = "<group>"; };
 		3469C30A26B2B252005D3A3D /* pt-PT */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-PT"; path = "pt-PT.lproj/Localisations.strings"; sourceTree = "<group>"; };
+		3469C30B26B2B253005D3A3D /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localisations.strings"; sourceTree = "<group>"; };
 		34A1A4AE25FBDAA20086500F /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localisations.strings; sourceTree = "<group>"; };
 		34A1A4B025FBDAA60086500F /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localisations.strings; sourceTree = "<group>"; };
 		34E393DF26186F3000E0B556 /* NSMenuHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NSMenuHeader.swift; sourceTree = "<group>"; };
@@ -731,6 +732,7 @@
 				Base,
 				de,
 				"pt-PT",
+				"zh-Hans",
 			);
 			mainGroup = 34564DAF25F81E520093E5E0;
 			productRefGroup = 34564DB925F81E520093E5E0 /* Products */;
@@ -943,6 +945,7 @@
 				34A1A4B025FBDAA60086500F /* it */,
 				3469C30926B2B245005D3A3D /* de */,
 				3469C30A26B2B252005D3A3D /* pt-PT */,
+				3469C30B26B2B253005D3A3D /* zh-Hans */,
 			);
 			name = Localisations.strings;
 			sourceTree = "<group>";
