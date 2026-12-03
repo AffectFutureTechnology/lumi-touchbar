@@ -192,6 +192,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			selector: #selector(openCustomizationPalette),
 			keyEquivalent: "c"
 		))
+		mainBarMenu.addItem(NSMenuItemCustomView.new(
+			title: "menu.customization.escape-key".localized,
+			target: self,
+			selector: #selector(openEscapeKeySettings),
+			keyEquivalent: "e"
+		))
 		
 		// MARK: Advanced
 		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.advanced".localized))
@@ -266,6 +272,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Open preferences
 	@objc private func openPreferences() {
 		AppController.shared.openController(PreferencesViewController())
+	}
+
+	// MARK: Open Escape key settings
+	@objc private func openEscapeKeySettings() {
+		AppController.shared.openController(EscapeKeySettingsViewController())
 	}
 	
 	// MARK: Open widgets manager

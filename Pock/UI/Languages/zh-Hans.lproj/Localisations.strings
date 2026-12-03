@@ -26,6 +26,7 @@
 "menu.customization" = "自定义";
 "menu.customization.pock" = "自定义 Pock…";
 "menu.customization.control-strip" = "自定义控制条…";
+"menu.customization.escape-key" = "ESC 键设置…";
 // Advanced
 "menu.advanced" = "高级";
 "menu.advanced.re-install-default-widgets" = "重新安装默认组件…";
@@ -188,3 +189,28 @@
 "debug.console.show-on-launch" = "启动时显示";
 "debug.console.scroll-automatically" = "自动滚动";
 "debug.console.clear-console" = "清空控制台";
+
+// MARK: Escape Key Settings
+"escape-settings.window.title" = "ESC 键设置";
+"escape-settings.mode.label" = "显示规则：";
+"escape-settings.mode.always" = "始终显示（所有应用）";
+"escape-settings.mode.only-in-apps" = "仅在以下应用中显示（白名单）";
+"escape-settings.mode.except-in-apps" = "在以下应用中隐藏（黑名单）";
+"escape-settings.mode.never" = "始终隐藏";
+"escape-settings.mode.always.desc" = "在所有应用下，Touch Bar 最左侧都会常驻 ESC 键。";
+"escape-settings.mode.only-in-apps.desc" = "仅当前台应用在下方列表中时显示 ESC 键，适合只在终端、编辑器等场景使用。";
+"escape-settings.mode.except-in-apps.desc" = "默认常驻 ESC 键，但切换到下方列表中的应用时自动隐藏。";
+"escape-settings.mode.never.desc" = "不在 Touch Bar 中显示内置 ESC 键。";
+"escape-settings.width.label" = "按键宽度：";
+"escape-settings.width.narrow" = "窄 (48)";
+"escape-settings.width.standard" = "标准 (64)";
+"escape-settings.width.wide" = "宽 (80)";
+"escape-settings.apps.title" = "应用规则列表";
+"escape-settings.apps.empty" = "暂无应用规则，请点击下方按钮添加应用";
+"escape-settings.apps.choose" = "选择应用…";
+"escape-settings.apps.add-running" = "添加运行中的应用 ▾";
+"escape-settings.apps.remove" = "移除选中";
+"escape-settings.apps.no-running" = "没有可添加的运行中应用";
+"escape-settings.accessibility.granted" = "辅助功能权限：已授权";
+"escape-settings.accessibility.missing" = "辅助功能权限：未授权（ESC 按键需要此权限）";
+"escape-settings.accessibility.open" = "打开系统设置";

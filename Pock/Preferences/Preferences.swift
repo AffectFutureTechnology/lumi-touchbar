@@ -10,6 +10,40 @@ import Foundation
 extension NSNotification.Name {
 	static let shouldReloadPock = NSNotification.Name("shouldReloadPock")
 	static let shouldEnableAutomaticUpdates = NSNotification.Name("shouldEnableAutomaticUpdates")
+	static let didChangeEscapeKeySettings = NSNotification.Name("didChangeEscapeKeySettings")
+}
+
+internal enum EscapeKeyMode: String, CaseIterable {
+	case always
+	case onlyInApps
+	case exceptInApps
+	case never
+
+	var title: String {
+		switch self {
+		case .always:
+			return "escape-settings.mode.always".localized
+		case .onlyInApps:
+			return "escape-settings.mode.only-in-apps".localized
+		case .exceptInApps:
+			return "escape-settings.mode.except-in-apps".localized
+		case .never:
+			return "escape-settings.mode.never".localized
+		}
+	}
+
+	var hint: String {
+		switch self {
+		case .always:
+			return "escape-settings.mode.always.desc".localized
+		case .onlyInApps:
+			return "escape-settings.mode.only-in-apps.desc".localized
+		case .exceptInApps:
+			return "escape-settings.mode.except-in-apps.desc".localized
+		case .never:
+			return "escape-settings.mode.never.desc".localized
+		}
+	}
 }
 
 internal enum LayoutStyle: String {
@@ -44,6 +78,9 @@ internal struct Preferences {
 		case didShowOnBoard
         case showDebugConsoleOnLaunch
 		case alwaysShowEscapeKey
+		case escapeKeyMode
+		case escapeKeyApps
+		case escapeKeyWidth
 	}
 	static subscript<T>(_ key: Keys) -> T {
         get {
@@ -57,6 +94,9 @@ internal struct Preferences {
                 }
                 if T.self == PresentationMode.self, let raw = UserDefaults.standard.value(forKey: key.rawValue) as? String {
                     return PresentationMode(rawValue: raw) as! T
+                }
+                if T.self == EscapeKeyMode.self, let raw = UserDefaults.standard.value(forKey: key.rawValue) as? String {
+                    return (EscapeKeyMode(rawValue: raw) ?? .always) as! T
                 }
                 switch key {
                 case .allowBlankTouchBar:
@@ -79,6 +119,13 @@ internal struct Preferences {
                     return false as! T
                 case .alwaysShowEscapeKey:
                     return true as! T
+                case .escapeKeyMode:
+                    let legacyEnabled: Bool = UserDefaults.standard.object(forKey: Keys.alwaysShowEscapeKey.rawValue) as? Bool ?? true
+                    return (legacyEnabled ? EscapeKeyMode.always : EscapeKeyMode.never) as! T
+                case .escapeKeyApps:
+                    return [String]() as! T
+                case .escapeKeyWidth:
+                    return Double(64) as! T
                 }
             }
             return value
@@ -93,9 +140,32 @@ internal struct Preferences {
 						LoginServiceKit().removeLoginItem(for: .main)
 					}
 				}
+			} else if let mode = newValue as? EscapeKeyMode {
+				UserDefaults.standard.setValue(mode.rawValue, forKey: key.rawValue)
 			} else {
 				UserDefaults.standard.setValue(newValue, forKey: key.rawValue)
 			}
+		}
+	}
+
+	static func shouldShowEscapeKey(for bundleIdentifier: String?) -> Bool {
+		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
+		let apps: [String] = Preferences[.escapeKeyApps]
+		switch mode {
+		case .always:
+			return true
+		case .never:
+			return false
+		case .onlyInApps:
+			guard let bundleId = bundleIdentifier else {
+				return false
+			}
+			return apps.contains(bundleId)
+		case .exceptInApps:
+			guard let bundleId = bundleIdentifier else {
+				return true
+			}
+			return !apps.contains(bundleId)
 		}
 	}
 }

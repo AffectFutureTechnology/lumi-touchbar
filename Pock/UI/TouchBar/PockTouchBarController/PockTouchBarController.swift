@@ -29,6 +29,13 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		return touchBar?.itemIdentifiers ?? []
 	}
 	private var emptyTouchBarController: EmptyTouchBarController?
+
+	/// Custom ESC key state
+	private var escapeContainerView: NSView?
+	private var escapeButton: NSButton?
+	private var escapeWidthConstraint: NSLayoutConstraint?
+	private var lastFrontmostBundleIdentifier: String?
+	private var isObservingEscapeNotifications: Bool = false
 	
 	internal var allowedCustomizationIdentifiers: [NSTouchBarItem.Identifier] {
 		var identifiers = Array(widgets.keys) + [.flexibleSpace]
@@ -57,14 +64,95 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	// MARK: Overrides
 	override func didLoad() {
 		super.didLoad()
+		registerEscapeObserversIfNeeded()
 		Roger.debug("[PockTouchBarController] Loaded.")
 	}
 	
 	deinit {
 		Roger.info("Deinit")
+		unregisterEscapeObservers()
 		flushWidgetItems()
 		emptyTouchBarController = nil
 		touchBar = nil
+	}
+
+	private func registerEscapeObserversIfNeeded() {
+		guard !isObservingEscapeNotifications else { return }
+		isObservingEscapeNotifications = true
+		if let frontId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+		   frontId != Bundle.main.bundleIdentifier {
+			lastFrontmostBundleIdentifier = frontId
+		}
+		NSWorkspace.shared.notificationCenter.addObserver(
+			self,
+			selector: #selector(activeApplicationDidChange(_:)),
+			name: NSWorkspace.didActivateApplicationNotification,
+			object: nil
+		)
+		NotificationCenter.default.addObserver(
+			self,
+			selector: #selector(escapeKeySettingsDidChange),
+			name: .didChangeEscapeKeySettings,
+			object: nil
+		)
+	}
+
+	private func unregisterEscapeObservers() {
+		guard isObservingEscapeNotifications else { return }
+		isObservingEscapeNotifications = false
+		NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didActivateApplicationNotification, object: nil)
+		NotificationCenter.default.removeObserver(self, name: .didChangeEscapeKeySettings, object: nil)
+	}
+
+	@objc private func activeApplicationDidChange(_ notification: Notification) {
+		guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+			  let bundleId = app.bundleIdentifier else {
+			return
+		}
+		// Keep previous app's ESC rule when focusing Pock's own settings windows
+		if bundleId == Bundle.main.bundleIdentifier {
+			return
+		}
+		lastFrontmostBundleIdentifier = bundleId
+		updateEscapeKeyAppearance()
+	}
+
+	@objc private func escapeKeySettingsDidChange() {
+		ensureEscapeItemInCurrentItemsIfNeeded()
+		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
+		if mode != .never && cachedItems[.pockEscape] == nil {
+			AppController.shared.reload(shouldFetchLatestVersions: false)
+			return
+		}
+		updateEscapeKeyAppearance()
+	}
+
+	private func updateEscapeKeyAppearance() {
+		guard let container = escapeContainerView,
+			  let button = escapeButton,
+			  let widthConstraint = escapeWidthConstraint else {
+			return
+		}
+		let shouldShow = Preferences.shouldShowEscapeKey(for: lastFrontmostBundleIdentifier)
+		let width = CGFloat(Preferences[.escapeKeyWidth] as Double)
+		if shouldShow {
+			if button.superview !== container {
+				container.addSubview(button)
+				NSLayoutConstraint.activate([
+					button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+					button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+					button.topAnchor.constraint(equalTo: container.topAnchor),
+					button.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+				])
+			}
+			button.isHidden = false
+			widthConstraint.constant = width
+		} else {
+			button.removeFromSuperview()
+			widthConstraint.constant = 0
+		}
+		container.needsLayout = true
+		container.superview?.needsLayout = true
 	}
 
 	override func present() {
@@ -114,16 +202,20 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		widgets.removeAll()
 	}
 
-	/// Ensure custom Esc item is at the far left when `alwaysShowEscapeKey` is enabled.
+	/// Ensure custom Esc item is at the far left when ESC mode is not `.never`.
 	private func ensureEscapeItemInCurrentItemsIfNeeded() {
-		guard Preferences[.alwaysShowEscapeKey] else {
-			return
-		}
+		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
 		let configKey = "NSTouchBarConfig: \(NSTouchBar.CustomizationIdentifier.pockTouchBarController)"
 		var config = (UserDefaults.standard.dictionary(forKey: configKey)) ?? [:]
 		var items = (config["CurrentItems"] as? [String]) ?? []
 		let escapeId = NSTouchBarItem.Identifier.pockEscape.rawValue
-		if !items.contains(escapeId) {
+		if mode == .never {
+			if items.contains(escapeId) {
+				items.removeAll { $0 == escapeId }
+				config["CurrentItems"] = items
+				UserDefaults.standard.set(config, forKey: configKey)
+			}
+		} else if !items.contains(escapeId) {
 			items.insert(escapeId, at: 0)
 			config["CurrentItems"] = items
 			UserDefaults.standard.set(config, forKey: configKey)
@@ -151,10 +243,22 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		if identifier == .pockEscape {
 			let item = NSCustomTouchBarItem(identifier: .pockEscape)
 			item.customizationLabel = "Esc"
+			let container = NSView(frame: .zero)
+			container.translatesAutoresizingMaskIntoConstraints = false
+			let widthConstraint = container.widthAnchor.constraint(equalToConstant: CGFloat(Preferences[.escapeKeyWidth] as Double))
+			widthConstraint.isActive = true
+			container.heightAnchor.constraint(equalToConstant: 30).isActive = true
+
 			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
-			button.widthAnchor.constraint(equalToConstant: 64).isActive = true
-			item.view = button
+			button.translatesAutoresizingMaskIntoConstraints = false
+
+			self.escapeContainerView = container
+			self.escapeButton = button
+			self.escapeWidthConstraint = widthConstraint
+
+			item.view = container
 			cachedItems[identifier] = item
+			updateEscapeKeyAppearance()
 			return item
 		}
 		guard let widget = widgets[identifier] else {

@@ -28,6 +28,7 @@
 "menu.customization" = "Customisation";
 "menu.customization.pock" = "Customize Pock…";
 "menu.customization.control-strip" = "Customize Control Strip…";
+"menu.customization.escape-key" = "Escape Key Settings…";
 // Advanced
 "menu.advanced" = "Advanced";
 "menu.advanced.re-install-default-widgets" = "Re-install default widgets…";
@@ -190,3 +191,28 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "debug.console.show-on-launch" = "Show on launch";
 "debug.console.scroll-automatically" = "Scroll automatically";
 "debug.console.clear-console" = "Clear console";
+
+// MARK: Escape Key Settings
+"escape-settings.window.title" = "Escape Key Settings";
+"escape-settings.mode.label" = "Display rule:";
+"escape-settings.mode.always" = "Always show (all apps)";
+"escape-settings.mode.only-in-apps" = "Only show in listed apps (Allowlist)";
+"escape-settings.mode.except-in-apps" = "Hide in listed apps (Blocklist)";
+"escape-settings.mode.never" = "Never show";
+"escape-settings.mode.always.desc" = "Keep the ESC button visible on the left side of the Touch Bar in all apps.";
+"escape-settings.mode.only-in-apps.desc" = "Show the ESC button only when one of the listed apps is active.";
+"escape-settings.mode.except-in-apps.desc" = "Show the ESC button everywhere except when a listed app is active.";
+"escape-settings.mode.never.desc" = "Hide the built-in ESC button from the Touch Bar.";
+"escape-settings.width.label" = "Button width:";
+"escape-settings.width.narrow" = "Narrow (48)";
+"escape-settings.width.standard" = "Standard (64)";
+"escape-settings.width.wide" = "Wide (80)";
+"escape-settings.apps.title" = "App Rules";
+"escape-settings.apps.empty" = "No apps configured. Click below to add apps.";
+"escape-settings.apps.choose" = "Choose Apps…";
+"escape-settings.apps.add-running" = "Add Running App ▾";
+"escape-settings.apps.remove" = "Remove";
+"escape-settings.apps.no-running" = "No running apps available";
+"escape-settings.accessibility.granted" = "Accessibility permission: Granted";
+"escape-settings.accessibility.missing" = "Accessibility permission: Required for ESC key";
+"escape-settings.accessibility.open" = "Open Settings";
