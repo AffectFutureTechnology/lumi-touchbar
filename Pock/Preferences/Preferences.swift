@@ -84,6 +84,8 @@ internal struct Preferences {
 		case escapeKeyWidth
 		case antigravityQuotaEnabled
 		case antigravityQuotaShowCountdown
+		case aiQuickBarsEnabled
+		case aiCompletionMarqueeEnabled
 	}
 	static subscript<T>(_ key: Keys) -> T {
         get {
@@ -132,6 +134,10 @@ internal struct Preferences {
                 case .antigravityQuotaEnabled:
                     return true as! T
                 case .antigravityQuotaShowCountdown:
+                    return true as! T
+                case .aiQuickBarsEnabled:
+                    return true as! T
+                case .aiCompletionMarqueeEnabled:
                     return true as! T
                 }
             }

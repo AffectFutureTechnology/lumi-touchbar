@@ -37,9 +37,11 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	private var lastFrontmostBundleIdentifier: String?
 	private var isObservingEscapeNotifications: Bool = false
 
-	/// Antigravity quota overlay state
-	private var antigravityQuotaController: AntigravityQuotaTouchBarController?
-	private var isQuotaTemporarilyDismissed: Bool = false
+	/// AI contextual overlay & completion marquee state
+	private var activeAIOverlayController: PKTouchBarController?
+	private var activeAIOverlayBundleId: String?
+	private var isAIOverlayTemporarilyDismissed: Bool = false
+	private var completionWatcher: AntigravityQuotaService?
 	
 	internal var allowedCustomizationIdentifiers: [NSTouchBarItem.Identifier] {
 		var identifiers = Array(widgets.keys) + [.flexibleSpace]
@@ -105,6 +107,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			name: .didChangeAntigravityQuotaSettings,
 			object: nil
 		)
+		startCompletionWatcher()
 	}
 
 	private func unregisterEscapeObservers() {
@@ -113,6 +116,23 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didActivateApplicationNotification, object: nil)
 		NotificationCenter.default.removeObserver(self, name: .didChangeEscapeKeySettings, object: nil)
 		NotificationCenter.default.removeObserver(self, name: .didChangeAntigravityQuotaSettings, object: nil)
+		completionWatcher?.stop()
+		completionWatcher = nil
+	}
+
+	private func startCompletionWatcher() {
+		completionWatcher?.stop()
+		let watcher = AntigravityQuotaService()
+		watcher.onGenerationCompleted = {
+			guard Preferences[.aiCompletionMarqueeEnabled],
+				  !AppController.shared.isLocked,
+				  !AppController.shared.isHiddenByUser else {
+				return
+			}
+			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
+		}
+		watcher.start(enableTickTimer: false)
+		completionWatcher = watcher
 	}
 
 	@objc private func activeApplicationDidChange(_ notification: Notification) {
@@ -127,7 +147,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		let previous = lastFrontmostBundleIdentifier
 		lastFrontmostBundleIdentifier = bundleId
 		if previous != bundleId {
-			isQuotaTemporarilyDismissed = false
+			isAIOverlayTemporarilyDismissed = false
 		}
 		updateEscapeKeyAppearance()
 		syncAntigravityQuotaPanel()
@@ -144,28 +164,53 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 
 	@objc private func antigravityQuotaSettingsDidChange() {
-		isQuotaTemporarilyDismissed = false
+		isAIOverlayTemporarilyDismissed = false
 		syncAntigravityQuotaPanel()
 	}
 
 	internal func syncAntigravityQuotaPanel() {
-		let enabled: Bool = Preferences[.antigravityQuotaEnabled]
-		let isAntigravityActive = (lastFrontmostBundleIdentifier == AntigravityQuotaService.antigravityBundleIdentifier)
-		let shouldShow = enabled
-			&& isAntigravityActive
-			&& !isQuotaTemporarilyDismissed
-			&& !AppController.shared.isHiddenByUser
-			&& !AppController.shared.isLocked
+		guard !isAIOverlayTemporarilyDismissed,
+			  !AppController.shared.isHiddenByUser,
+			  !AppController.shared.isLocked,
+			  let nav = AppController.shared.navigationController else {
+			dismissAntigravityQuotaPanel()
+			return
+		}
 
-		if shouldShow {
-			guard antigravityQuotaController == nil, let nav = AppController.shared.navigationController else {
+		let bundleId = lastFrontmostBundleIdentifier
+		let wantsAntigravity = (Preferences[.antigravityQuotaEnabled] as Bool)
+			&& AntigravityQuotaService.isAntigravityBundleIdentifier(bundleId)
+		let quickProfile = (Preferences[.aiQuickBarsEnabled] as Bool)
+			? AIAppProfile.profile(for: bundleId)
+			: nil
+
+		// Determine desired overlay target
+		if wantsAntigravity, let activeId = bundleId {
+			if activeAIOverlayController is AntigravityQuotaTouchBarController && activeAIOverlayBundleId == activeId {
 				return
 			}
+			dismissAntigravityQuotaPanel()
 			let controller: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
+			controller.activeBundleIdentifier = activeId
 			controller.onRequestBackToDock = { [weak self] in
 				self?.temporarilyDismissAntigravityQuotaPanel()
 			}
-			antigravityQuotaController = controller
+			activeAIOverlayController = controller
+			activeAIOverlayBundleId = activeId
+			nav.push(controller)
+		} else if let profile = quickProfile, let activeId = bundleId {
+			if activeAIOverlayController is AIQuickBarTouchBarController && activeAIOverlayBundleId == activeId {
+				return
+			}
+			dismissAntigravityQuotaPanel()
+			let controller: AIQuickBarTouchBarController = AIQuickBarTouchBarController.load()
+			controller.profile = profile
+			controller.activeBundleIdentifier = activeId
+			controller.onRequestBackToDock = { [weak self] in
+				self?.temporarilyDismissAntigravityQuotaPanel()
+			}
+			activeAIOverlayController = controller
+			activeAIOverlayBundleId = activeId
 			nav.push(controller)
 		} else {
 			dismissAntigravityQuotaPanel()
@@ -173,13 +218,14 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 
 	private func temporarilyDismissAntigravityQuotaPanel() {
-		isQuotaTemporarilyDismissed = true
+		isAIOverlayTemporarilyDismissed = true
 		dismissAntigravityQuotaPanel()
 	}
 
 	internal func dismissAntigravityQuotaPanel() {
-		guard let controller = antigravityQuotaController else { return }
-		antigravityQuotaController = nil
+		guard let controller = activeAIOverlayController else { return }
+		activeAIOverlayController = nil
+		activeAIOverlayBundleId = nil
 		if AppController.shared.navigationController?.visibleController === controller {
 			AppController.shared.navigationController?.popLastController()
 		} else {

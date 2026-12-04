@@ -31,6 +31,9 @@
 "menu.ai-tools" = "AI 工具";
 "menu.ai-tools.antigravity-quota" = "Antigravity 额度面板";
 "menu.ai-tools.antigravity-countdown" = "显示重置倒计时";
+"menu.ai-tools.quick-bars" = "Claude / ChatGPT 快捷面板";
+"menu.ai-tools.completion-marquee" = "生成完成彩色跑马灯";
+"menu.ai-tools.preview-marquee" = "预览跑马灯效果";
 // Advanced
 "menu.advanced" = "高级";
 "menu.advanced.re-install-default-widgets" = "重新安装默认组件…";

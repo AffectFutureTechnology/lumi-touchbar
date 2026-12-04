@@ -18,6 +18,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	private var manageWidgetsMenuItem: NSMenuBadgeItem!
 	private var antigravityQuotaMenuItem: NSMenuItem!
 	private var antigravityCountdownMenuItem: NSMenuItem!
+	private var aiQuickBarsMenuItem: NSMenuItem!
+	private var aiMarqueeMenuItem: NSMenuItem!
 
 	func applicationDidFinishLaunching(_ aNotification: Notification) {
 		/// Set Roger allowed log levels
@@ -217,6 +219,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			keyEquivalent: nil
 		)
 		mainBarMenu.addItem(antigravityCountdownMenuItem)
+		aiQuickBarsMenuItem = NSMenuItemCustomView.new(
+			title: "",
+			target: self,
+			selector: #selector(toggleAIQuickBars),
+			keyEquivalent: nil
+		)
+		mainBarMenu.addItem(aiQuickBarsMenuItem)
+		aiMarqueeMenuItem = NSMenuItemCustomView.new(
+			title: "",
+			target: self,
+			selector: #selector(toggleAIMarquee),
+			keyEquivalent: nil
+		)
+		mainBarMenu.addItem(aiMarqueeMenuItem)
+		mainBarMenu.addItem(NSMenuItemCustomView.new(
+			title: "menu.ai-tools.preview-marquee".localized,
+			target: self,
+			selector: #selector(previewAIMarquee),
+			keyEquivalent: nil
+		))
 		updateAIToolsMenuTitles()
 		
 		// MARK: Advanced
@@ -303,8 +325,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	private func updateAIToolsMenuTitles() {
 		let enabled: Bool = Preferences[.antigravityQuotaEnabled]
 		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
+		let quickBars: Bool = Preferences[.aiQuickBarsEnabled]
+		let marquee: Bool = Preferences[.aiCompletionMarqueeEnabled]
 		antigravityQuotaMenuItem.title = (enabled ? "✓ " : "    ") + "menu.ai-tools.antigravity-quota".localized
 		antigravityCountdownMenuItem.title = (showCountdown ? "✓ " : "    ") + "menu.ai-tools.antigravity-countdown".localized
+		aiQuickBarsMenuItem.title = (quickBars ? "✓ " : "    ") + "menu.ai-tools.quick-bars".localized
+		aiMarqueeMenuItem.title = (marquee ? "✓ " : "    ") + "menu.ai-tools.completion-marquee".localized
 	}
 
 	@objc private func toggleAntigravityQuota() {
@@ -319,6 +345,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		Preferences[.antigravityQuotaShowCountdown] = !current
 		updateAIToolsMenuTitles()
 		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
+	}
+
+	@objc private func toggleAIQuickBars() {
+		let current: Bool = Preferences[.aiQuickBarsEnabled]
+		Preferences[.aiQuickBarsEnabled] = !current
+		updateAIToolsMenuTitles()
+		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
+	}
+
+	@objc private func toggleAIMarquee() {
+		let current: Bool = Preferences[.aiCompletionMarqueeEnabled]
+		Preferences[.aiCompletionMarqueeEnabled] = !current
+		updateAIToolsMenuTitles()
+	}
+
+	@objc private func previewAIMarquee() {
+		RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
 	}
 	
 	// MARK: Open widgets manager

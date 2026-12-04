@@ -44,7 +44,7 @@ private final class QuotaProgressBarView: NSView {
 	}
 }
 
-/// Compact card showing current conversation context usage (tokens / max + %) and model speed on tap.
+/// Card 1: Current session context usage. Turns the entire card red when usage >= 80%.
 private final class ContextUsageCardView: NSView {
 
 	private let dotView = NSView()
@@ -72,12 +72,12 @@ private final class ContextUsageCardView: NSView {
 		dotView.layer?.cornerRadius = 3
 		dotView.translatesAutoresizingMaskIntoConstraints = false
 
-		titleLabel.font = .systemFont(ofSize: 10.5, weight: .semibold)
+		titleLabel.font = .systemFont(ofSize: 10.0, weight: .semibold)
 		titleLabel.textColor = .white
 		titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-		valueLabel.font = .monospacedDigitSystemFont(ofSize: 10.0, weight: .medium)
-		valueLabel.textColor = NSColor(white: 0.90, alpha: 1.0)
+		valueLabel.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold)
+		valueLabel.textColor = .white
 		valueLabel.alignment = .right
 		valueLabel.lineBreakMode = .byTruncatingTail
 		valueLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -94,20 +94,20 @@ private final class ContextUsageCardView: NSView {
 		NSLayoutConstraint.activate([
 			heightAnchor.constraint(equalToConstant: 30),
 
-			dotView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+			dotView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
 			dotView.topAnchor.constraint(equalTo: topAnchor, constant: 7),
 			dotView.widthAnchor.constraint(equalToConstant: 6),
 			dotView.heightAnchor.constraint(equalToConstant: 6),
 
-			titleLabel.leadingAnchor.constraint(equalTo: dotView.trailingAnchor, constant: 5),
+			titleLabel.leadingAnchor.constraint(equalTo: dotView.trailingAnchor, constant: 4),
 			titleLabel.centerYAnchor.constraint(equalTo: dotView.centerYAnchor),
 
-			valueLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 4),
-			valueLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			valueLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 3),
+			valueLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 			valueLabel.centerYAnchor.constraint(equalTo: dotView.centerYAnchor),
 
-			barView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
-			barView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			barView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+			barView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 			barView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
 			barView.heightAnchor.constraint(equalToConstant: 4)
 		])
@@ -120,64 +120,146 @@ private final class ContextUsageCardView: NSView {
 		onTap?()
 	}
 
-	func configure(with usage: AntigravityContextUsage, showModelDetail: Bool, compact: Bool) {
-		let barColor = Self.color(for: usage.usageFraction)
+	func configure(with usage: AntigravityContextUsage, compact: Bool) {
+		let fraction = usage.usageFraction
+		let barColor: NSColor
+		if fraction >= 0.80 {
+			// High context alert: turn the entire card red!
+			layer?.backgroundColor = NSColor(calibratedRed: 0.56, green: 0.10, blue: 0.10, alpha: 1.0).cgColor
+			layer?.borderWidth = 1.0
+			layer?.borderColor = NSColor(calibratedRed: 1.0, green: 0.32, blue: 0.28, alpha: 0.90).cgColor
+			barColor = NSColor(calibratedRed: 1.0, green: 0.35, blue: 0.30, alpha: 1.0)
+			barView.trackColor = NSColor(white: 1.0, alpha: 0.24)
+		} else if fraction >= 0.65 {
+			layer?.backgroundColor = NSColor(calibratedRed: 0.30, green: 0.22, blue: 0.10, alpha: 1.0).cgColor
+			layer?.borderWidth = 0
+			barColor = NSColor(calibratedRed: 1.0, green: 0.65, blue: 0.10, alpha: 1.0)
+			barView.trackColor = NSColor(white: 1.0, alpha: 0.18)
+		} else {
+			layer?.backgroundColor = NSColor(white: 0.21, alpha: 1.0).cgColor
+			layer?.borderWidth = 0
+			barColor = NSColor(calibratedRed: 0.39, green: 0.65, blue: 1.0, alpha: 1.0)
+			barView.trackColor = NSColor(white: 1.0, alpha: 0.16)
+		}
+
 		dotView.layer?.backgroundColor = barColor.cgColor
-		barView.progress = CGFloat(usage.usageFraction)
+		barView.progress = CGFloat(fraction)
 		barView.fillColor = barColor
 
-		let primaryFont = NSFont.monospacedDigitSystemFont(ofSize: 10.0, weight: .semibold)
-		let subFont = NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .regular)
-		let subColor = NSColor(white: 0.65, alpha: 1.0)
-		let pctColor = Self.textColor(for: usage.usageFraction)
+		let primaryFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 9.0 : 9.5, weight: .semibold)
+		let subFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 8.5 : 9.0, weight: .regular)
+		let subColor = fraction >= 0.80 ? NSColor(white: 0.92, alpha: 0.85) : NSColor(white: 0.68, alpha: 1.0)
 
-		if showModelDetail {
-			titleLabel.stringValue = usage.modelShortName
-			if let tps = usage.streamingTps, tps > 0 {
-				valueLabel.attributedStringValue = NSAttributedString(
-					string: "\(Int(round(tps))) t/s",
-					attributes: [.font: primaryFont, .foregroundColor: NSColor(calibratedRed: 0.39, green: 0.82, blue: 1.0, alpha: 1.0)]
-				)
-			} else {
-				valueLabel.attributedStringValue = NSAttributedString(
-					string: "\(usage.formattedUsed)/\(usage.formattedMax)",
-					attributes: [.font: primaryFont, .foregroundColor: pctColor]
-				)
-			}
-		} else {
-			titleLabel.stringValue = "Ctx"
-			let text = NSMutableAttributedString()
-			text.append(NSAttributedString(string: usage.formattedUsed, attributes: [.font: primaryFont, .foregroundColor: pctColor]))
-			if !compact {
-				text.append(NSAttributedString(string: "/\(usage.formattedMax)", attributes: [.font: subFont, .foregroundColor: subColor]))
-			}
-			text.append(NSAttributedString(string: " \(usage.percentInt)%", attributes: [.font: primaryFont, .foregroundColor: pctColor]))
-			valueLabel.attributedStringValue = text
+		let text = NSMutableAttributedString()
+		text.append(NSAttributedString(string: usage.formattedUsed, attributes: [.font: primaryFont, .foregroundColor: NSColor.white]))
+		if !compact {
+			text.append(NSAttributedString(string: "/\(usage.formattedMax)", attributes: [.font: subFont, .foregroundColor: subColor]))
 		}
-	}
-
-	private static func color(for fraction: Double) -> NSColor {
-		if fraction >= 0.85 {
-			return NSColor(calibratedRed: 1.0, green: 0.27, blue: 0.23, alpha: 1.0) // Red (near limit)
-		}
-		if fraction >= 0.70 {
-			return NSColor(calibratedRed: 1.0, green: 0.62, blue: 0.04, alpha: 1.0) // Amber
-		}
-		return NSColor(calibratedRed: 0.39, green: 0.65, blue: 1.0, alpha: 1.0) // Crisp blue
-	}
-
-	private static func textColor(for fraction: Double) -> NSColor {
-		if fraction >= 0.85 {
-			return NSColor(calibratedRed: 1.0, green: 0.42, blue: 0.38, alpha: 1.0)
-		}
-		if fraction >= 0.70 {
-			return NSColor(calibratedRed: 1.0, green: 0.78, blue: 0.28, alpha: 1.0)
-		}
-		return .white
+		text.append(NSAttributedString(string: " \(usage.percentInt)%", attributes: [.font: primaryFont, .foregroundColor: fraction >= 0.80 ? NSColor(calibratedRed: 1.0, green: 0.85, blue: 0.82, alpha: 1.0) : NSColor.white]))
+		valueLabel.attributedStringValue = text
 	}
 }
 
-/// Single quota pool card (e.g. Gemini or Claude/GPT) showing 5h & 7d bars, percentages, and countdown.
+/// Card 2: Model + live output speed (top row) and Today's tokens + estimated cost (bottom row).
+private final class TodayStatsCardView: NSView {
+
+	private let topLeftLabel = NSTextField(labelWithString: "")
+	private let topRightLabel = NSTextField(labelWithString: "")
+	private let bottomLabel = NSTextField(labelWithString: "")
+
+	var onTap: (() -> Void)?
+
+	override init(frame frameRect: NSRect) {
+		super.init(frame: frameRect)
+		setupUI()
+	}
+
+	required init?(coder: NSCoder) {
+		fatalError("init(coder:) has not been implemented")
+	}
+
+	private func setupUI() {
+		wantsLayer = true
+		layer?.cornerRadius = 6
+		layer?.backgroundColor = NSColor(white: 0.21, alpha: 1.0).cgColor
+
+		topLeftLabel.font = .systemFont(ofSize: 9.5, weight: .semibold)
+		topLeftLabel.textColor = .white
+		topLeftLabel.lineBreakMode = .byTruncatingTail
+		topLeftLabel.translatesAutoresizingMaskIntoConstraints = false
+
+		topRightLabel.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold)
+		topRightLabel.textColor = NSColor(calibratedRed: 0.39, green: 0.84, blue: 1.0, alpha: 1.0)
+		topRightLabel.alignment = .right
+		topRightLabel.translatesAutoresizingMaskIntoConstraints = false
+
+		bottomLabel.font = .monospacedDigitSystemFont(ofSize: 9.0, weight: .regular)
+		bottomLabel.textColor = NSColor(white: 0.72, alpha: 1.0)
+		bottomLabel.lineBreakMode = .byTruncatingTail
+		bottomLabel.translatesAutoresizingMaskIntoConstraints = false
+
+		addSubview(topLeftLabel)
+		addSubview(topRightLabel)
+		addSubview(bottomLabel)
+
+		topRightLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+		NSLayoutConstraint.activate([
+			heightAnchor.constraint(equalToConstant: 30),
+
+			topLeftLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+			topLeftLabel.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+
+			topRightLabel.leadingAnchor.constraint(greaterThanOrEqualTo: topLeftLabel.trailingAnchor, constant: 4),
+			topRightLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			topRightLabel.centerYAnchor.constraint(equalTo: topLeftLabel.centerYAnchor),
+
+			bottomLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+			bottomLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			bottomLabel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3)
+		])
+
+		let click = NSClickGestureRecognizer(target: self, action: #selector(handleTap))
+		addGestureRecognizer(click)
+	}
+
+	@objc private func handleTap() {
+		onTap?()
+	}
+
+	func configure(usage: AntigravityContextUsage?, today: AntigravityTodaySummary?) {
+		if let usage = usage {
+			topLeftLabel.stringValue = usage.modelShortName
+			if let tps = usage.streamingTps, tps > 0 {
+				topRightLabel.stringValue = "\(Int(round(tps)))t/s"
+			} else {
+				topRightLabel.stringValue = ""
+			}
+		} else {
+			topLeftLabel.stringValue = "Antigravity"
+			topRightLabel.stringValue = ""
+		}
+
+		if let today = today {
+			let text = NSMutableAttributedString()
+			let labelFont = NSFont.systemFont(ofSize: 8.8, weight: .regular)
+			let numFont = NSFont.monospacedDigitSystemFont(ofSize: 9.0, weight: .medium)
+			let dim = NSColor(white: 0.62, alpha: 1.0)
+			let bright = NSColor(white: 0.90, alpha: 1.0)
+			let gold = NSColor(calibratedRed: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
+
+			text.append(NSAttributedString(string: "今日 ", attributes: [.font: labelFont, .foregroundColor: dim]))
+			text.append(NSAttributedString(string: today.formattedTokens, attributes: [.font: numFont, .foregroundColor: bright]))
+			text.append(NSAttributedString(string: " · ", attributes: [.font: labelFont, .foregroundColor: dim]))
+			text.append(NSAttributedString(string: today.formattedCost, attributes: [.font: numFont, .foregroundColor: gold]))
+			bottomLabel.attributedStringValue = text
+		} else {
+			bottomLabel.stringValue = "今日 0"
+		}
+	}
+}
+
+/// Card 3 & 4: Quota pool card (Gemini / Claude&GPT) showing 5h & 7d bars, percentages, and countdown.
 private final class QuotaPoolCardView: NSView {
 
 	private let dotView = NSView()
@@ -206,12 +288,12 @@ private final class QuotaPoolCardView: NSView {
 		dotView.layer?.cornerRadius = 3
 		dotView.translatesAutoresizingMaskIntoConstraints = false
 
-		titleLabel.font = .systemFont(ofSize: 10.5, weight: .semibold)
+		titleLabel.font = .systemFont(ofSize: 10.0, weight: .semibold)
 		titleLabel.textColor = .white
 		titleLabel.lineBreakMode = .byTruncatingTail
 		titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-		summaryLabel.font = .monospacedDigitSystemFont(ofSize: 10.0, weight: .medium)
+		summaryLabel.font = .monospacedDigitSystemFont(ofSize: 9.5, weight: .medium)
 		summaryLabel.textColor = NSColor(white: 0.88, alpha: 1.0)
 		summaryLabel.alignment = .right
 		summaryLabel.lineBreakMode = .byTruncatingTail
@@ -232,24 +314,24 @@ private final class QuotaPoolCardView: NSView {
 		NSLayoutConstraint.activate([
 			heightAnchor.constraint(equalToConstant: 30),
 
-			dotView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+			dotView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
 			dotView.topAnchor.constraint(equalTo: topAnchor, constant: 7),
 			dotView.widthAnchor.constraint(equalToConstant: 6),
 			dotView.heightAnchor.constraint(equalToConstant: 6),
 
-			titleLabel.leadingAnchor.constraint(equalTo: dotView.trailingAnchor, constant: 5),
+			titleLabel.leadingAnchor.constraint(equalTo: dotView.trailingAnchor, constant: 4),
 			titleLabel.centerYAnchor.constraint(equalTo: dotView.centerYAnchor),
 
-			summaryLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 4),
-			summaryLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			summaryLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 3),
+			summaryLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 			summaryLabel.centerYAnchor.constraint(equalTo: dotView.centerYAnchor),
 
-			bar5h.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+			bar5h.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
 			bar5h.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
 			bar5h.heightAnchor.constraint(equalToConstant: 4),
 
-			bar7d.leadingAnchor.constraint(equalTo: bar5h.trailingAnchor, constant: 5),
-			bar7d.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+			bar7d.leadingAnchor.constraint(equalTo: bar5h.trailingAnchor, constant: 4),
+			bar7d.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 			bar7d.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
 			bar7d.heightAnchor.constraint(equalToConstant: 4),
 			bar7d.widthAnchor.constraint(equalTo: bar5h.widthAnchor)
@@ -296,8 +378,8 @@ private final class QuotaPoolCardView: NSView {
 		}
 
 		let text = NSMutableAttributedString()
-		let primaryFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 9.5 : 10.0, weight: .semibold)
-		let subFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 9.0 : 9.5, weight: .regular)
+		let primaryFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 9.0 : 9.5, weight: .semibold)
+		let subFont = NSFont.monospacedDigitSystemFont(ofSize: compact ? 8.5 : 9.0, weight: .regular)
 		let subColor = NSColor(white: 0.65, alpha: 1.0)
 		let sepColor = NSColor(white: 0.45, alpha: 1.0)
 
@@ -317,8 +399,8 @@ private final class QuotaPoolCardView: NSView {
 				} else {
 					resetDisplay = bucket.percentText
 				}
-				text.append(NSAttributedString(string: "\(prefix) ", attributes: [.font: subFont, .foregroundColor: subColor]))
-				text.append(NSAttributedString(string: resetDisplay, attributes: [.font: primaryFont, .foregroundColor: labelColor]))
+				text.append(NSAttributedString(string: "\(prefix)", attributes: [.font: subFont, .foregroundColor: subColor]))
+				text.append(NSAttributedString(string: " \(resetDisplay)", attributes: [.font: primaryFont, .foregroundColor: labelColor]))
 			} else {
 				text.append(NSAttributedString(string: "\(prefix) ", attributes: [.font: subFont, .foregroundColor: subColor]))
 				text.append(NSAttributedString(string: bucket.percentText, attributes: [.font: primaryFont, .foregroundColor: labelColor]))
@@ -372,19 +454,22 @@ private final class QuotaPoolCardView: NSView {
 	}
 }
 
-/// Touch Bar controller displayed automatically when Antigravity is the active application.
+/// Touch Bar controller displayed automatically when Antigravity / Antigravity IDE is active.
+/// Flat edge-to-edge layout: [optional ESC] [Dock] [Ctx] [Model/Speed & Today] [Gemini] [Claude/GPT]
 internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 
 	private let service = AntigravityQuotaService()
 	private var latestSnapshot: AntigravityQuotaSnapshot?
 	private var showExactResetTime: Bool = false
-	private var showContextModelDetail: Bool = false
 
 	// UI refs
 	private var escapeContainerView: NSView?
 	private var escapeButton: NSButton?
 	private var escapeWidthConstraint: NSLayoutConstraint?
 	private var cardsStackView: NSStackView?
+
+	/// Bundle ID of the active Antigravity app (desktop or IDE) for ESC rule lookup.
+	var activeBundleIdentifier: String = "com.google.antigravity"
 
 	/// Callback invoked when the user taps "Dock" to temporarily return to Pock's main bar.
 	var onRequestBackToDock: (() -> Void)?
@@ -431,7 +516,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 		} else {
 			NSTouchBar.presentSystemModalFunctionBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
 		}
-		service.start()
+		service.start(enableTickTimer: true)
 	}
 
 	override func minimize() {
@@ -447,7 +532,6 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 	override func makeTouchBar() -> NSTouchBar? {
 		let bar = NSTouchBar()
 		bar.delegate = self
-		// Left-to-right: optional ESC -> Dock quick switch -> Context + Quota cards
 		bar.defaultItemIdentifiers = [.agEscape, .agBackToDock, .agQuotaPanel]
 		return bar
 	}
@@ -476,7 +560,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 			let item = NSCustomTouchBarItem(identifier: .agBackToDock)
 			let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
 			button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-			button.widthAnchor.constraint(equalToConstant: 48).isActive = true
+			button.widthAnchor.constraint(equalToConstant: 44).isActive = true
 			item.view = button
 			return item
 
@@ -486,7 +570,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 			stack.orientation = .horizontal
 			stack.alignment = .centerY
 			stack.distribution = .fill
-			stack.spacing = 6
+			stack.spacing = 5
 			stack.translatesAutoresizingMaskIntoConstraints = false
 			stack.heightAnchor.constraint(equalToConstant: 30).isActive = true
 			self.cardsStackView = stack
@@ -499,7 +583,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 		}
 	}
 
-	// MARK: Rendering
+	// MARK: Rendering (Flat 4-card edge-to-edge layout)
 	private func renderSnapshot() {
 		guard let stack = cardsStackView else { return }
 		stack.arrangedSubviews.forEach { view in
@@ -520,48 +604,63 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 
 		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
 		let isFullWidth = (Preferences[.layoutStyle] as LayoutStyle) == .fullWidth
-		let escVisible = Preferences.shouldShowEscapeKey(for: AntigravityQuotaService.antigravityBundleIdentifier)
+		let escVisible = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
 		let escWidth: CGFloat = escVisible ? CGFloat(Preferences[.escapeKeyWidth] as Double) : 0
 
 		let poolsToShow = Array(snapshot.pools.prefix(2))
 		let hasContext = snapshot.contextUsage != nil
+		let hasTodayOrSpeed = (snapshot.contextUsage != nil || snapshot.todaySummary != nil)
 
-		// Compute responsive card widths so everything fits cleanly without clipping.
-		let totalBudget: CGFloat = isFullWidth ? 980 : 676
-		let leftReserved: CGFloat = 48 + (escVisible ? escWidth + 8 : 0) + 12
-		let available = max(320, totalBudget - leftReserved)
-		let cardCount = poolsToShow.count + (hasContext ? 1 : 0)
-		let interCardSpacing = CGFloat(max(0, cardCount - 1)) * 6.0
-		let usableForCards = available - interCardSpacing
+		let totalBudget: CGFloat = isFullWidth ? 985 : 678
+		let leftReserved: CGFloat = 44 + (escVisible ? escWidth + 8 : 0) + 10
+		let available = max(340, totalBudget - leftReserved)
+		let cardCount = (hasContext ? 1 : 0) + (hasTodayOrSpeed ? 1 : 0) + poolsToShow.count
+		let totalSpacing = CGFloat(max(0, cardCount - 1)) * 5.0
+		let usable = available - totalSpacing
 
-		let ctxWidth: CGFloat
-		let poolWidth: CGFloat
-		if hasContext && poolsToShow.count == 2 {
-			ctxWidth = min(150, max(112, floor(usableForCards * 0.235)))
-			poolWidth = floor((usableForCards - ctxWidth) / 2.0)
-		} else if hasContext && poolsToShow.count == 1 {
-			ctxWidth = min(160, floor(usableForCards * 0.35))
-			poolWidth = min(280, usableForCards - ctxWidth)
-		} else if hasContext {
-			ctxWidth = min(220, usableForCards)
-			poolWidth = 0
-		} else {
-			ctxWidth = 0
-			poolWidth = poolsToShow.count == 1 ? min(340, usableForCards) : floor(usableForCards / CGFloat(max(1, poolsToShow.count)))
+		// Proportional flat widths that fill 100% of available Touch Bar space cleanly
+		var ctxWidth: CGFloat = 0
+		var statsWidth: CGFloat = 0
+		var poolWidth: CGFloat = 0
+
+		if hasContext && hasTodayOrSpeed && poolsToShow.count == 2 {
+			ctxWidth = floor(usable * 0.175)     // ~106pt on 685pt bar
+			statsWidth = floor(usable * 0.205)   // ~124pt on 685pt bar
+			poolWidth = floor((usable - ctxWidth - statsWidth) / 2.0) // ~188pt each
+		} else if hasContext && hasTodayOrSpeed && poolsToShow.count == 1 {
+			ctxWidth = floor(usable * 0.25)
+			statsWidth = floor(usable * 0.30)
+			poolWidth = usable - ctxWidth - statsWidth
+		} else if hasContext && hasTodayOrSpeed {
+			ctxWidth = floor(usable * 0.45)
+			statsWidth = usable - ctxWidth
+		} else if !poolsToShow.isEmpty {
+			poolWidth = floor(usable / CGFloat(poolsToShow.count))
 		}
 
-		let compactCtx = ctxWidth < 134
-		let compactPool = poolWidth < 216
+		let compactCtx = ctxWidth < 130
+		let compactPool = poolWidth < 212
 
-		if let usage = snapshot.contextUsage {
+		if let usage = snapshot.contextUsage, ctxWidth > 0 {
 			let ctxCard = ContextUsageCardView(frame: .zero)
 			ctxCard.translatesAutoresizingMaskIntoConstraints = false
 			ctxCard.widthAnchor.constraint(equalToConstant: ctxWidth).isActive = true
-			ctxCard.configure(with: usage, showModelDetail: showContextModelDetail, compact: compactCtx)
+			ctxCard.configure(with: usage, compact: compactCtx)
 			ctxCard.onTap = { [weak self] in
-				self?.didTapContextCard()
+				self?.didTapRefresh()
 			}
 			stack.addArrangedSubview(ctxCard)
+		}
+
+		if hasTodayOrSpeed, statsWidth > 0 {
+			let statsCard = TodayStatsCardView(frame: .zero)
+			statsCard.translatesAutoresizingMaskIntoConstraints = false
+			statsCard.widthAnchor.constraint(equalToConstant: statsWidth).isActive = true
+			statsCard.configure(usage: snapshot.contextUsage, today: snapshot.todaySummary)
+			statsCard.onTap = { [weak self] in
+				self?.didTapRefresh()
+			}
+			stack.addArrangedSubview(statsCard)
 		}
 
 		for pool in poolsToShow {
@@ -588,7 +687,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 			  let widthConstraint = escapeWidthConstraint else {
 			return
 		}
-		let shouldShow = Preferences.shouldShowEscapeKey(for: AntigravityQuotaService.antigravityBundleIdentifier)
+		let shouldShow = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
 		let width = CGFloat(Preferences[.escapeKeyWidth] as Double)
 		if shouldShow {
 			if button.superview !== container {
@@ -614,12 +713,6 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 	@objc private func settingsDidChange() {
 		updateEscapeKeyAppearance()
 		renderSnapshot()
-	}
-
-	private func didTapContextCard() {
-		showContextModelDetail.toggle()
-		renderSnapshot()
-		service.reloadNow()
 	}
 
 	private func didTapQuotaCard() {

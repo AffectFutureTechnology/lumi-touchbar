@@ -37,8 +37,13 @@ cp -R "$BUILT_APP" "$DEST_APP"
 /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$DEST_APP/Contents/Info.plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_NAME" "$DEST_APP/Contents/Info.plist"
 
-echo "==> Ad-hoc signing $DEST_APP..."
-codesign --force --deep --sign - "$DEST_APP"
+SIGN_IDENTITY="${POCK_SIGN_IDENTITY:-Touch Bar Local Signing}"
+if ! security find-identity -p codesigning "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | grep -q "$SIGN_IDENTITY"; then
+  SIGN_IDENTITY="-"
+fi
+
+echo "==> Signing $DEST_APP with identity: $SIGN_IDENTITY ..."
+codesign --force --deep --timestamp=none --sign "$SIGN_IDENTITY" "$DEST_APP"
 
 echo "==> Launching $DEST_APP..."
 open "$DEST_APP"

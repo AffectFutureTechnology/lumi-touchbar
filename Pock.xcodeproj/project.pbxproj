@@ -34,6 +34,8 @@
 		34291B9026455D0D00768B08 /* EmptyTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291B8E26455D0D00768B08 /* EmptyTouchBarController.swift */; };
 		34291C0126455D0D00768B08 /* AntigravityQuotaService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291C0226455D0D00768B08 /* AntigravityQuotaService.swift */; };
 		34291C0326455D0D00768B08 /* AntigravityQuotaTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291C0426455D0D00768B08 /* AntigravityQuotaTouchBarController.swift */; };
+		34291C0626455D0D00768B08 /* RainbowMarqueeEdgeOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291C0726455D0D00768B08 /* RainbowMarqueeEdgeOverlay.swift */; };
+		34291C0826455D0D00768B08 /* AIQuickBarTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291C0926455D0D00768B08 /* AIQuickBarTouchBarController.swift */; };
 		34291B9126455D0E00768B08 /* EmptyTouchBarController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34291B8F26455D0D00768B08 /* EmptyTouchBarController.xib */; };
 		34291B962645674D00768B08 /* NSView+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291B952645674D00768B08 /* NSView+Extensions.swift */; };
 		34291B98264BDBA800768B08 /* LoginServiceKit.m in Sources */ = {isa = PBXBuildFile; fileRef = 34291B97264BDBA700768B08 /* LoginServiceKit.m */; };
@@ -145,6 +147,8 @@
 		34291B8E26455D0D00768B08 /* EmptyTouchBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyTouchBarController.swift; sourceTree = "<group>"; };
 		34291C0226455D0D00768B08 /* AntigravityQuotaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityQuotaService.swift; sourceTree = "<group>"; };
 		34291C0426455D0D00768B08 /* AntigravityQuotaTouchBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityQuotaTouchBarController.swift; sourceTree = "<group>"; };
+		34291C0726455D0D00768B08 /* RainbowMarqueeEdgeOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RainbowMarqueeEdgeOverlay.swift; sourceTree = "<group>"; };
+		34291C0926455D0D00768B08 /* AIQuickBarTouchBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIQuickBarTouchBarController.swift; sourceTree = "<group>"; };
 		34291B8F26455D0D00768B08 /* EmptyTouchBarController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = EmptyTouchBarController.xib; sourceTree = "<group>"; };
 		34291B952645674D00768B08 /* NSView+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSView+Extensions.swift"; sourceTree = "<group>"; };
 		34291B97264BDBA700768B08 /* LoginServiceKit.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LoginServiceKit.m; sourceTree = "<group>"; };
@@ -392,6 +396,8 @@
 			children = (
 				34291C0226455D0D00768B08 /* AntigravityQuotaService.swift */,
 				34291C0426455D0D00768B08 /* AntigravityQuotaTouchBarController.swift */,
+				34291C0726455D0D00768B08 /* RainbowMarqueeEdgeOverlay.swift */,
+				34291C0926455D0D00768B08 /* AIQuickBarTouchBarController.swift */,
 			);
 			path = AntigravityQuota;
 			sourceTree = "<group>";
@@ -904,6 +910,8 @@
 				34291B9026455D0D00768B08 /* EmptyTouchBarController.swift in Sources */,
 				34291C0126455D0D00768B08 /* AntigravityQuotaService.swift in Sources */,
 				34291C0326455D0D00768B08 /* AntigravityQuotaTouchBarController.swift in Sources */,
+				34291C0626455D0D00768B08 /* RainbowMarqueeEdgeOverlay.swift in Sources */,
+				34291C0826455D0D00768B08 /* AIQuickBarTouchBarController.swift in Sources */,
 				34564DF825F83E490093E5E0 /* DispatchQueue-Extensions.swift in Sources */,
 				34291B64263EDAD500768B08 /* Preferences.swift in Sources */,
 				34291B852643562900768B08 /* Errors.swift in Sources */,

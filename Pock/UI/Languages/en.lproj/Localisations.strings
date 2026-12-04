@@ -33,6 +33,9 @@
 "menu.ai-tools" = "AI Tools";
 "menu.ai-tools.antigravity-quota" = "Antigravity Quota Bar";
 "menu.ai-tools.antigravity-countdown" = "Show Reset Countdown";
+"menu.ai-tools.quick-bars" = "Claude / ChatGPT Quick Bars";
+"menu.ai-tools.completion-marquee" = "Rainbow Marquee on Completion";
+"menu.ai-tools.preview-marquee" = "Preview Rainbow Marquee";
 // Advanced
 "menu.advanced" = "Advanced";
 "menu.advanced.re-install-default-widgets" = "Re-install default widgets…";
