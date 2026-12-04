@@ -465,9 +465,27 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 	// UI refs
 	private var cardsStackView: NSStackView?
 
+	// Cards are created once and only re-configured on data updates;
+	// the stack is re-arranged only when the set of cards or their widths change.
+	private var layoutKey: String?
+	private let ctxCard = ContextUsageCardView(frame: .zero)
+	private let statsCard = TodayStatsCardView(frame: .zero)
+	private let poolCards = [QuotaPoolCardView(frame: .zero), QuotaPoolCardView(frame: .zero)]
+	private var widthConstraints: [ObjectIdentifier: NSLayoutConstraint] = [:]
+	private lazy var noDataButton: NSButton = {
+		let btn = NSButton(
+			title: "antigravity.quota.no-data".localized,
+			target: self,
+			action: #selector(didTapRefresh)
+		)
+		btn.bezelColor = NSColor(white: 0.22, alpha: 1.0)
+		return btn
+	}()
+
 	override func didLoad() {
 		super.didLoad()
 		activeBundleIdentifier = "com.google.antigravity"
+		setupCards()
 		service.onUpdate = { [weak self] snapshot in
 			self?.latestSnapshot = snapshot
 			self?.renderSnapshot()
@@ -523,6 +541,7 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 			stack.translatesAutoresizingMaskIntoConstraints = false
 			stack.heightAnchor.constraint(equalToConstant: 30).isActive = true
 			self.cardsStackView = stack
+			self.layoutKey = nil
 			item.view = stack
 			renderSnapshot()
 			return item
@@ -533,24 +552,40 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 	}
 
 	// MARK: Rendering (Flat 4-card edge-to-edge layout)
-	private func renderSnapshot() {
-		guard let stack = cardsStackView else { return }
+	private func setupCards() {
+		let cards: [NSView] = [ctxCard, statsCard] + poolCards
+		for card in cards {
+			card.translatesAutoresizingMaskIntoConstraints = false
+			let constraint = card.widthAnchor.constraint(equalToConstant: 0)
+			constraint.isActive = true
+			widthConstraints[ObjectIdentifier(card)] = constraint
+		}
+		ctxCard.onTap = { [weak self] in self?.didTapRefresh() }
+		statsCard.onTap = { [weak self] in self?.didTapRefresh() }
+		poolCards.forEach { $0.onTap = { [weak self] in self?.didTapQuotaCard() } }
+	}
+
+	private func arrange(_ views: [NSView], in stack: NSStackView, key: String) {
+		guard key != layoutKey else { return }
+		layoutKey = key
 		stack.arrangedSubviews.forEach { view in
 			stack.removeArrangedSubview(view)
 			view.removeFromSuperview()
 		}
+		views.forEach { stack.addArrangedSubview($0) }
+	}
+
+	private func setWidth(_ width: CGFloat, for view: NSView) {
+		widthConstraints[ObjectIdentifier(view)]?.constant = width
+	}
+
+	private func renderSnapshot() {
+		guard let stack = cardsStackView else { return }
 
 		guard let snapshot = latestSnapshot else {
-			let btn = NSButton(
-				title: "antigravity.quota.no-data".localized,
-				target: self,
-				action: #selector(didTapRefresh)
-			)
-			btn.bezelColor = NSColor(white: 0.22, alpha: 1.0)
-			stack.addArrangedSubview(btn)
+			arrange([noDataButton], in: stack, key: "no-data")
 			return
 		}
-
 		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
 		let isFullWidth = (Preferences[.layoutStyle] as LayoutStyle) == .fullWidth
 		let escVisible = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
@@ -590,32 +625,22 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 		let compactCtx = ctxWidth < 130
 		let compactPool = poolWidth < 212
 
+		var views: [NSView] = []
 		if let usage = snapshot.contextUsage, ctxWidth > 0 {
-			let ctxCard = ContextUsageCardView(frame: .zero)
-			ctxCard.translatesAutoresizingMaskIntoConstraints = false
-			ctxCard.widthAnchor.constraint(equalToConstant: ctxWidth).isActive = true
+			setWidth(ctxWidth, for: ctxCard)
 			ctxCard.configure(with: usage, compact: compactCtx)
-			ctxCard.onTap = { [weak self] in
-				self?.didTapRefresh()
-			}
-			stack.addArrangedSubview(ctxCard)
+			views.append(ctxCard)
 		}
 
 		if hasTodayOrSpeed, statsWidth > 0 {
-			let statsCard = TodayStatsCardView(frame: .zero)
-			statsCard.translatesAutoresizingMaskIntoConstraints = false
-			statsCard.widthAnchor.constraint(equalToConstant: statsWidth).isActive = true
+			setWidth(statsWidth, for: statsCard)
 			statsCard.configure(usage: snapshot.contextUsage, today: snapshot.todaySummary)
-			statsCard.onTap = { [weak self] in
-				self?.didTapRefresh()
-			}
-			stack.addArrangedSubview(statsCard)
+			views.append(statsCard)
 		}
 
-		for pool in poolsToShow {
-			let card = QuotaPoolCardView(frame: .zero)
-			card.translatesAutoresizingMaskIntoConstraints = false
-			card.widthAnchor.constraint(equalToConstant: poolWidth).isActive = true
+		for (index, pool) in poolsToShow.enumerated() where poolWidth > 0 {
+			let card = poolCards[index]
+			setWidth(poolWidth, for: card)
 			card.configure(
 				with: pool,
 				showCountdown: showCountdown,
@@ -623,11 +648,11 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 				isStale: snapshot.isStale,
 				compact: compactPool
 			)
-			card.onTap = { [weak self] in
-				self?.didTapQuotaCard()
-			}
-			stack.addArrangedSubview(card)
+			views.append(card)
 		}
+
+		let key = "\(ctxWidth)|\(statsWidth)|\(poolWidth)|" + views.map { String(describing: ObjectIdentifier($0).hashValue) }.joined(separator: ",")
+		arrange(views, in: stack, key: key)
 	}
 
 	// MARK: Actions
