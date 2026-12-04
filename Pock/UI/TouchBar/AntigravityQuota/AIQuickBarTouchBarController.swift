@@ -135,7 +135,7 @@ internal final class AIQuickBarTouchBarController: PKTouchBarController {
 			let item = NSCustomTouchBarItem(identifier: .aiQuickBackToDock)
 			let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
 			button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-			button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+			button.widthAnchor.constraint(equalToConstant: 52).isActive = true
 			item.view = button
 			return item
 

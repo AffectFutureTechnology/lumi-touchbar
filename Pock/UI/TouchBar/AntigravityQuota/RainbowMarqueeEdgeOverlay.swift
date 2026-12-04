@@ -5,7 +5,8 @@
 
 import Cocoa
 
-/// Transparent pass-through view that renders a smooth, glowing rainbow marquee along the Touch Bar perimeter.
+/// Transparent pass-through view that renders a silky, seamless rounded-rect rainbow neon marquee
+/// along the perimeter of the active Touch Bar using an even-odd hollow border clip.
 private final class RainbowMarqueeEdgeView: NSView {
 
 	var phase: CGFloat = 0 {
@@ -24,60 +25,59 @@ private final class RainbowMarqueeEdgeView: NSView {
 	}
 
 	override func draw(_ dirtyRect: NSRect) {
-		guard edgeAlpha > 0.01, bounds.width > 16, bounds.height > 8 else { return }
+		guard edgeAlpha > 0.01, bounds.width > 20, bounds.height > 10 else { return }
 
-		let insetRect = bounds.insetBy(dx: 1.5, dy: 1.5)
-		let w = insetRect.width
-		let h = insetRect.height
-		let perimeter = 2.0 * (w + h)
-		guard perimeter > 0 else { return }
+		// Two passes: soft outer glow (3.8pt) + crisp inner neon core (2.0pt).
+		drawRing(inset: 0.3, thickness: 3.8, cornerRadius: 6.5, alpha: 0.34 * edgeAlpha)
+		drawRing(inset: 0.8, thickness: 2.0, cornerRadius: 6.0, alpha: 0.98 * edgeAlpha)
+	}
 
-		let segments = 84
-		let segLen = perimeter / CGFloat(segments)
+	private func drawRing(inset: CGFloat, thickness: CGFloat, cornerRadius: CGFloat, alpha: CGFloat) {
+		let outerRect = bounds.insetBy(dx: inset, dy: inset)
+		let innerRect = outerRect.insetBy(dx: thickness, dy: thickness)
+		guard innerRect.width > 0, innerRect.height > 0 else { return }
 
-		func pointOnPerimeter(_ dRaw: CGFloat) -> NSPoint {
-			var d = dRaw.truncatingRemainder(dividingBy: perimeter)
-			if d < 0 { d += perimeter }
-			if d <= w {
-				return NSPoint(x: insetRect.minX + d, y: insetRect.minY)
-			}
-			d -= w
-			if d <= h {
-				return NSPoint(x: insetRect.maxX, y: insetRect.minY + d)
-			}
-			d -= h
-			if d <= w {
-				return NSPoint(x: insetRect.maxX - d, y: insetRect.maxY)
-			}
-			d -= w
-			return NSPoint(x: insetRect.minX, y: insetRect.maxY - d)
+		let ringPath = NSBezierPath()
+		ringPath.windingRule = .evenOdd
+		ringPath.appendRoundedRect(outerRect, xRadius: cornerRadius, yRadius: cornerRadius)
+		let innerRadius = max(1.0, cornerRadius - thickness * 0.7)
+		ringPath.appendRoundedRect(innerRect, xRadius: innerRadius, yRadius: innerRadius)
+
+		NSGraphicsContext.saveGraphicsState()
+		ringPath.addClip()
+
+		let midY = bounds.midY
+		let topRect = NSRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: midY - bounds.minY + 0.5)
+		let bottomRect = NSRect(x: bounds.minX, y: midY - 0.5, width: bounds.width, height: bounds.maxY - midY + 0.5)
+
+		// Top edge sweeps hue [0.0 -> 0.5] shifted by -phase (clockwise motion).
+		// Bottom edge sweeps hue [1.0 -> 0.5] shifted by -phase so left (0.0 == 1.0) and right (0.5 == 0.5) join seamlessly!
+		if let topGradient = makeRainbowGradient(startHue: 0.0, endHue: 0.5, alpha: alpha) {
+			topGradient.draw(in: topRect, angle: 0)
+		}
+		if let bottomGradient = makeRainbowGradient(startHue: 1.0, endHue: 0.5, alpha: alpha) {
+			bottomGradient.draw(in: bottomRect, angle: 0)
 		}
 
-		// Two-pass neon rainbow stroke: soft outer glow + crisp inner core.
-		for pass in 0..<2 {
-			let lineWidth: CGFloat = pass == 0 ? 4.2 : 2.0
-			let passAlpha: CGFloat = (pass == 0 ? 0.30 : 0.98) * edgeAlpha
+		NSGraphicsContext.restoreGraphicsState()
+	}
 
-			for i in 0..<segments {
-				let d0 = CGFloat(i) * segLen
-				let d1 = CGFloat(i + 1) * segLen + 0.8 // tiny overlap prevents hairline seams
-				let p0 = pointOnPerimeter(d0)
-				let p1 = pointOnPerimeter(d1)
+	private func makeRainbowGradient(startHue: CGFloat, endHue: CGFloat, alpha: CGFloat) -> NSGradient? {
+		let steps = 12
+		var colors: [NSColor] = []
+		var locations: [CGFloat] = []
+		colors.reserveCapacity(steps + 1)
+		locations.reserveCapacity(steps + 1)
 
-				var hue = (CGFloat(i) / CGFloat(segments) - phase).truncatingRemainder(dividingBy: 1.0)
-				if hue < 0 { hue += 1.0 }
-
-				let color = NSColor(calibratedHue: hue, saturation: 0.96, brightness: 1.0, alpha: passAlpha)
-				color.setStroke()
-
-				let path = NSBezierPath()
-				path.lineWidth = lineWidth
-				path.lineCapStyle = .round
-				path.move(to: p0)
-				path.line(to: p1)
-				path.stroke()
-			}
+		for i in 0...steps {
+			let t = CGFloat(i) / CGFloat(steps)
+			let rawHue = startHue + (endHue - startHue) * t - phase
+			var hue = rawHue.truncatingRemainder(dividingBy: 1.0)
+			if hue < 0 { hue += 1.0 }
+			colors.append(NSColor(calibratedHue: hue, saturation: 0.95, brightness: 1.0, alpha: alpha))
+			locations.append(t)
 		}
+		return NSGradient(colors: colors, atLocations: locations, colorSpace: .deviceRGB)
 	}
 }
 
@@ -150,7 +150,7 @@ internal final class RainbowMarqueeEdgeOverlay {
 			alpha = 1.0
 		}
 
-		let phase = CGFloat((elapsed * 0.78).truncatingRemainder(dividingBy: 1.0))
+		let phase = CGFloat((elapsed * 0.72).truncatingRemainder(dividingBy: 1.0))
 		for view in overlayViews {
 			if let superview = view.superview, view.frame != superview.bounds {
 				view.frame = superview.bounds
@@ -177,7 +177,6 @@ internal final class RainbowMarqueeEdgeOverlay {
 				result.append(view)
 			}
 		}
-		// Prefer the topmost function row view if multiple exist
 		if let last = result.last {
 			return [last]
 		}

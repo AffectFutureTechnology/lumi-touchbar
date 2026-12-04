@@ -560,7 +560,7 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 			let item = NSCustomTouchBarItem(identifier: .agBackToDock)
 			let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
 			button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-			button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+			button.widthAnchor.constraint(equalToConstant: 52).isActive = true
 			item.view = button
 			return item
 
@@ -611,8 +611,8 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 		let hasContext = snapshot.contextUsage != nil
 		let hasTodayOrSpeed = (snapshot.contextUsage != nil || snapshot.todaySummary != nil)
 
-		let totalBudget: CGFloat = isFullWidth ? 985 : 678
-		let leftReserved: CGFloat = 44 + (escVisible ? escWidth + 8 : 0) + 10
+		let totalBudget: CGFloat = isFullWidth ? 1000 : 716
+		let leftReserved: CGFloat = 52 + (escVisible ? escWidth + 8 : 0) + 10
 		let available = max(340, totalBudget - leftReserved)
 		let cardCount = (hasContext ? 1 : 0) + (hasTodayOrSpeed ? 1 : 0) + poolsToShow.count
 		let totalSpacing = CGFloat(max(0, cardCount - 1)) * 5.0
