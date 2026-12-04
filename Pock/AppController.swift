@@ -35,7 +35,6 @@ internal class AppController: NSResponder {
 	private var doubleCtrlHotKey: HotKey?
 	
 	/// Once (upon) a day timer
-	private var onceADayTimer: Timer?
 	
 	/// Current window controller
 	private var windowController: NSWindowController?
@@ -55,7 +54,6 @@ internal class AppController: NSResponder {
 		TouchBarHelper.swizzleFunctions()
 		registerForInternalNotifications()
 		registerDoubleControlHotKey()
-		prepareOnceADayTimer()
 		clearTemporaryWidgetsFolder()
         startListeningForScreenLockNotifications()
         // Show fake badge for testing
@@ -109,14 +107,13 @@ internal class AppController: NSResponder {
 	}
 	
 	/// Fetch latest versions
+	///
+	/// Custom "Touch Bar" fork: update checks against pock.app are disabled. Checking would offer the
+	/// official Pock build, which shares this bundle identifier and would replace the customised app.
+	/// Kept as a no-op so existing callers (reload, widgets manager) keep working without network access.
 	internal func fetchLatestVersions(_ completion: @escaping () -> Void) {
-		Updater().fetchLatestVersions(ignoreCache: true) { _, error in
-			if let error = error {
-				Roger.error(error)
-			}
-			async { [completion] in
-				completion()
-			}
+		async { [completion] in
+			completion()
 		}
 	}
 	
@@ -222,7 +219,6 @@ internal class AppController: NSResponder {
 	/// Register for internal notifications
 	private func registerForInternalNotifications() {
 		NotificationCenter.default.addObserver(self, selector: #selector(reload), name: .shouldReloadPock, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(prepareOnceADayTimer), name: .shouldEnableAutomaticUpdates, object: nil)
 	}
 
 	/// Register double `ctrl` hotkey
@@ -363,45 +359,6 @@ extension AppController: NSTouchBarDelegate {
 	@objc private func didExitCustomization(_ sender: Any?) {
 		NSApp.touchBar = nil
 		pockTouchBarController.present()
-	}
-	
-}
-
-// MARK: Update once (upon) a day
-extension AppController {
-
-	private var onceADayTimeInterval: TimeInterval {
-		return 86400 // (24h | 1 day)
-	}
-	
-	private var onceADayDate: Date {
-		var components = Calendar.current.dateComponents([.day, .month, .year], from: Date())
-		components.hour = 11
-		components.minute = 20
-		return (Calendar.current.date(from: components) ?? Date()).addingTimeInterval(onceADayTimeInterval)
-	}
-	
-	@objc private func prepareOnceADayTimer() {
-		invalidateOnceADayTimer()
-		guard Preferences[.checkForUpdatesOnceADay] == true else {
-			Roger.debug("[ONCE_A_DAY_TIMER]: Don't need to prepare timer.")
-			return
-		}
-		let timer = Timer(fireAt: onceADayDate, interval: onceADayTimeInterval, target: self, selector: #selector(checkForUpdates), userInfo: nil, repeats: true)
-		RunLoop.current.add(timer, forMode: .common)
-		onceADayTimer = timer
-		Roger.debug("[ONCE_A_DAY_TIMER]: Created new timer! First fire date will be: { \(onceADayDate) }")
-	}
-	
-	@objc private func invalidateOnceADayTimer() {
-		onceADayTimer?.invalidate()
-		onceADayTimer = nil
-		Roger.debug("[ONCE_A_DAY_TIMER]: Invalidated timer.")
-	}
-	
-	@objc private func checkForUpdates(_ timer: Timer?) {
-		Roger.debug("[ONCE_A_DAY_TIMER]: Timer fired! Fetch latest versions…")
-		fetchLatestVersions {}
 	}
 	
 }

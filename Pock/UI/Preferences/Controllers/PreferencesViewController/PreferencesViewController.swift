@@ -67,16 +67,6 @@ class PreferencesViewController: NSViewController {
 		NSApp.activate(ignoringOtherApps: true)
 	}
 	
-	override func viewDidAppear() {
-		super.viewDidAppear()
-		shouldAskToupdate { [weak self] newVersion in
-			if let self = self, let new = newVersion {
-                self.checkForUpdatesNowButton.title = "preferences.updates.new-version-available.title".localized
-                self.checkForUpdatesNowButton.bezelColor = .controlAccentColor
-                self.showUpdateAlert(for: new)
-			}
-		}
-	}
 	
 	override func viewWillDisappear() {
 		super.viewWillDisappear()
@@ -98,6 +88,10 @@ class PreferencesViewController: NSViewController {
 		checkForUpdatesOnceADayCheckbox.state = Preferences[.checkForUpdatesOnceADay] == true ? .on : .off
         checkForUpdatesSpinner.stopAnimation(nil)
         checkForUpdatesNowButton.bezelColor = .windowFrameColor
+		/// Custom fork: automatic / manual update checks are disabled.
+		checkForUpdatesOnceADayCheckbox.isHidden = true
+		checkForUpdatesNowButton.isHidden = true
+		checkForUpdatesSpinner.isHidden = true
 		/// Layout Style
 		updateLayoutStyleUIElements()
 		/// Default Touch Bar Presentation Mode
