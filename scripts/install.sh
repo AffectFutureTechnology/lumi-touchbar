@@ -4,19 +4,20 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="Touch Bar"
 DEST_APP="/Applications/${APP_NAME}.app"
+DERIVED_DATA="${DERIVED_DATA_PATH:-$HOME/Library/Caches/TouchBarBuild/pock}"
 
 echo "==> Building Pock (Release)..."
 xcodebuild \
   -workspace "$ROOT_DIR/Pock.xcworkspace" \
   -scheme Pock \
   -configuration Release \
-  -derivedDataPath "$ROOT_DIR/build" \
+  -derivedDataPath "$DERIVED_DATA" \
   CODE_SIGN_IDENTITY=- \
   DEVELOPMENT_TEAM= \
   ENABLE_USER_SCRIPT_SANDBOXING=NO \
   build
 
-BUILT_APP="$ROOT_DIR/build/Build/Products/Release/Pock.app"
+BUILT_APP="$DERIVED_DATA/Build/Products/Release/Pock.app"
 if [[ ! -d "$BUILT_APP" ]]; then
   echo "error: built app not found at $BUILT_APP" >&2
   exit 1

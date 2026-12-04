@@ -1,0 +1,72 @@
+# CLAUDE.md — Touch Bar (Custom Pock) 主程序开发上下文
+
+本仓库是用户定制版 Touch Bar 主程序（基于 `pock/pock`，分支 `custom`，上游 remote 为 `upstream`），编译后安装为 `/Applications/Touch Bar.app`（`CFBundleDisplayName = "Touch Bar"`，`CFBundleIdentifier = "com.pigigaldi.pock"`，与官方 Pock 共享偏好设置与 `~/Library/Application Support/Pock/Widgets/`）。
+
+> 配套的 Now Playing 组件仓库位于同级目录 `../now-playing-widget/`。
+
+---
+
+## 构建、签名与安装
+
+```bash
+./scripts/install.sh
+```
+
+脚本会自动完成：
+1. 以 `Release` 配置通过 `xcodebuild` 编译 `Pock.xcworkspace`（`-derivedDataPath` 默认为 `~/Library/Caches/TouchBarBuild/pock`，避免污染 OneDrive 同步目录）。
+2. 退出运行中的 `Touch Bar` / `Pock` 及 `mediaremote-adapter.pl`。
+3. 复制到 `/Applications/Touch Bar.app` 并写入 `CFBundleDisplayName = Touch Bar`。
+4. 使用钥匙串中的持久化本地签名证书 **`Touch Bar Local Signing`** 签名（保证重编后 macOS「辅助功能」权限不失效；勿随意改回 `-` ad-hoc 签名）。
+5. 自动重启 `/Applications/Touch Bar.app`。
+
+### 依赖管理（CocoaPods）
+- 本机 CocoaPods 安装在系统 Ruby 2.6 下，若修改 `Podfile` 需运行：
+  ```bash
+  PATH="$HOME/.gem/ruby/2.6.0/bin:$PATH" LANG=en_US.UTF-8 RUBYOPT="-rlogger" pod install
+  ```
+- **不要移除 `use_frameworks!`** 或把 `PockKit` / `TinyConstraints` 改为静态库，否则已安装的 `Dock.pock` 等第三方 widget 会因找不到 `@rpath/*.framework` 而无法加载。
+- `Pock/Bundle/Secrets.plist` 已被 gitignore，但 Xcode target 需要存在（当前本地保留了空 plist）。
+
+---
+
+## 关键源码索引
+
+| 模块 | 文件路径 | 说明 |
+| --- | --- | --- |
+| 偏好设置键值 | `Pock/Preferences/Preferences.swift` | `EscapeKeyMode`、`escapeKeyApps`、`escapeKeyWidth`、`antigravityQuotaEnabled`、`antigravityQuotaShowCountdown`、`aiQuickBarsEnabled`、`aiCompletionMarqueeEnabled` |
+| 主 Touch Bar 控制器 | `Pock/UI/TouchBar/PockTouchBarController/PockTouchBarController.swift` | 动态每 App ESC 规则、全局后台完成跑马灯监听、AI 上下文面板 push/pop/reassert |
+| ESC 规则设置界面 | `Pock/UI/Preferences/Controllers/EscapeKeySettingsViewController.swift` | 原生 GUI：4 种 ESC 策略、运行中 App 选择器、`/Applications` 选择器、宽度调节、辅助功能状态检测 |
+| Antigravity 额度监听 | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
+| Antigravity Touch Bar | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
+| 彩虹跑马灯叠加层 | `Pock/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸，完成后高亮 6 秒） |
+| Claude / ChatGPT 快捷条 | `Pock/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.anthropic.claudefordesktop`、`com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
+| 应用生命周期与切换 | `Pock/AppController.swift`、`Pock/Utilities/HotKey.swift`、`Pock/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
+| 中英文本地化 | `Pock/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
+| 图标与品牌素材 | `Pock/Bundle/Assets.xcassets/`、`branding/` | V3 Apple 液态玻璃 AppIcon（10 尺寸）、18/36/54px 菜单栏模板图标、原始 `MAKE CHANGE` 参考图 |
+
+---
+
+## 踩过的关键坑（必读，避免重复踩雷）
+
+1. **不要使用 `touchBar.escapeKeyReplacementItemIdentifier`**：
+   - 在 macOS 26 上会触发 `_NSFunctionRowRootView.width == 0` AutoLayout 冲突，直接导致 Dock 和所有组件消失。
+   - 正确做法：把自定义 `.pockEscape` 作为普通 item 放在 `CurrentItems[0]` / `defaultItemIdentifiers` 最左侧，并在 `TouchBarHelper.hideCloseButtonIfNeeded()` 中显式保护标题为 `"esc"` 的按钮不被隐藏。
+2. **Touch Bar 可用宽度预算**：
+   - 带 Control Strip（`placement = 0`）时实际可用宽度约 `716pt`（全宽约 `1000pt`）。
+   - 左侧 `Dock` 按钮宽度需 `>= 52pt`，否则文字会截断为 `"D..."`。
+3. **隐藏多余的 `×` 关闭按钮**：
+   - 叠加 AI Touch Bar 时系统可能存在多个 `NSFunctionRow`，`TouchBarHelper.hideCloseButtonIfNeeded()` 必须遍历**全部**匹配 `NSFunctionRowBackgroundColorView` 的视图，而不是只取 `.first`。
+4. **Antigravity 面板偶尔被系统/输入法压下去**：
+   - 目标应用重启或切回时需调用 `reassertOnTop()` 重新置顶 overlay Touch Bar。
+5. **Antigravity 本地 JSON 结构（严格只读）**：
+   - `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json`：`accounts[activeAccountEmail].quotaSnapshot.pools[]`（`shared_gemini_main`、`shared_3p_pool`），含 `5h`/`7d` 的 `remainingFraction`、`percentText`、`resetAtMs`、`resetTimeText`、`pace.tierKey`。
+   - `~/.gemini/antigravity/pricing_ledger_v1.json`：`calls` 字典，上下文窗口取 `inputTokens + cacheReadTokens`，含 `model`、`streamingTps`、`costUSD`、`date`、`callId`、`updatedAt`。
+   - 只读非敏感统计字段，禁止读取凭据或侵入修改 Antigravity 自身。
+
+---
+
+## 用户协作习惯
+
+- 全程使用简洁中文交流。
+- 涉及 **Logo / 图标 / 视觉大改** 时，**先出预览图让用户确认**，满意后再写入 `Assets.xcassets` 并编译安装。
+- 用户偏好：Logo 设计喜欢**粗细渐进的星环/原子轨道感 + 正三角形稳定构图**，拒绝生硬等宽线条。
