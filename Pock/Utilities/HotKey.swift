@@ -18,6 +18,8 @@ public class HotKey {
 	private var hitTimer: Timer?
 	private var globalMonitor: Any?
 	private var localMonitor: Any?
+	private var globalKeyDownMonitor: Any?
+	private var localKeyDownMonitor: Any?
 
 	/// Initialiser
 	public init(key: NSEvent.ModifierFlags, double: Bool = false, target: AnyObject, selector: Selector) {
@@ -60,6 +62,21 @@ public class HotKey {
 			handler(event)
 			return event
 		}
+		if double {
+			// A regular key pressed between the two taps (e.g. ctrl+C, then ctrl) is not a double-tap.
+			// Only resets the counter; key contents are never read.
+			let resetHandler: (NSEvent) -> Void = { [weak self] _ in
+				guard let self = self, self.hitCount > 0 else { return }
+				self.hitCount = 0
+				self.hitTimer?.invalidate()
+				self.hitTimer = nil
+			}
+			globalKeyDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: resetHandler)
+			localKeyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+				resetHandler(event)
+				return event
+			}
+		}
 	}
 
 	deinit {
@@ -67,6 +84,12 @@ public class HotKey {
 			NSEvent.removeMonitor(monitor)
 		}
 		if let monitor = localMonitor {
+			NSEvent.removeMonitor(monitor)
+		}
+		if let monitor = globalKeyDownMonitor {
+			NSEvent.removeMonitor(monitor)
+		}
+		if let monitor = localKeyDownMonitor {
 			NSEvent.removeMonitor(monitor)
 		}
 	}
