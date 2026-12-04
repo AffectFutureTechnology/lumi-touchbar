@@ -353,7 +353,7 @@ private final class QuotaPoolCardView: NSView {
 		}
 
 		let b5 = pool.fiveHourBucket
-		let b7 = pool.weeklyBucket ?? pool.buckets.first
+		let b7 = pool.weeklyBucket
 
 		let activeBuckets = [b5, b7].compactMap { $0 }
 		let worstColor = Self.worstColor(for: activeBuckets, isStale: isStale)
