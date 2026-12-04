@@ -26,19 +26,6 @@ internal struct AIAppProfile {
 	let accentColor: NSColor
 	let actions: [AIAppQuickAction]
 
-	static let claudeDesktop = AIAppProfile(
-		bundleIdentifiers: ["com.anthropic.claudefordesktop"],
-		displayName: "Claude",
-		accentColor: NSColor(calibratedRed: 0.85, green: 0.47, blue: 0.34, alpha: 1.0),
-		actions: [
-			AIAppQuickAction(title: "新建对话", keyCode: 0x2D, flags: .maskCommand, accent: true),       // ⌘N
-			AIAppQuickAction(title: "搜索", keyCode: 0x28, flags: .maskCommand, accent: false),           // ⌘K
-			AIAppQuickAction(title: "侧边栏", keyCode: 0x2A, flags: .maskCommand, accent: false),          // ⌘\
-			AIAppQuickAction(title: "停止生成", keyCode: 0x35, flags: [], accent: false),                  // Esc
-			AIAppQuickAction(title: "设置", keyCode: 0x2B, flags: .maskCommand, accent: false)            // ⌘,
-		]
-	)
-
 	static let chatGPTDesktop = AIAppProfile(
 		bundleIdentifiers: ["com.openai.codex", "com.openai.chat"],
 		displayName: "ChatGPT",
@@ -52,7 +39,8 @@ internal struct AIAppProfile {
 		]
 	)
 
-	static let allProfiles: [AIAppProfile] = [.claudeDesktop, .chatGPTDesktop]
+	/// Claude Desktop has its own panel: ClaudeDesktopTouchBarController.
+	static let allProfiles: [AIAppProfile] = [.chatGPTDesktop]
 
 	static func profile(for bundleIdentifier: String?) -> AIAppProfile? {
 		guard let id = bundleIdentifier else { return nil }
@@ -63,7 +51,7 @@ internal struct AIAppProfile {
 /// Contextual Touch Bar quick-action panel for AI desktop apps (Claude Desktop, ChatGPT/Codex).
 internal final class AIQuickBarTouchBarController: AIOverlayTouchBarController {
 
-	var profile: AIAppProfile = .claudeDesktop
+	var profile: AIAppProfile = .chatGPTDesktop
 
 	override func makeTouchBar() -> NSTouchBar? {
 		let bar = NSTouchBar()

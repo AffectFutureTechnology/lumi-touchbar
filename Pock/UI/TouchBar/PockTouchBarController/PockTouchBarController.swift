@@ -183,6 +183,12 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		}
 
 		let bundleId = lastFrontmostBundleIdentifier
+		let quickBarsEnabled: Bool = Preferences[.aiQuickBarsEnabled]
+		if quickBarsEnabled || (Preferences[.aiCompletionMarqueeEnabled] as Bool) {
+			// Watches Claude Desktop in the background too, for the completion marquee.
+			ClaudeDesktopStatusService.shared.startIfNeeded()
+		}
+		let wantsClaudeDesktop = quickBarsEnabled && ClaudeDesktopTouchBarController.handles(bundleId)
 		let wantsAntigravity = (Preferences[.antigravityQuotaEnabled] as Bool)
 			&& AntigravityQuotaService.isAntigravityBundleIdentifier(bundleId)
 		let quickProfile = (Preferences[.aiQuickBarsEnabled] as Bool)
@@ -193,6 +199,8 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		let desiredType: AIOverlayTouchBarController.Type?
 		if wantsAntigravity {
 			desiredType = AntigravityQuotaTouchBarController.self
+		} else if wantsClaudeDesktop {
+			desiredType = ClaudeDesktopTouchBarController.self
 		} else if quickProfile != nil {
 			desiredType = AIQuickBarTouchBarController.self
 		} else {
@@ -213,6 +221,9 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		if overlayType == AntigravityQuotaTouchBarController.self {
 			let quotaPanel: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
 			controller = quotaPanel
+		} else if overlayType == ClaudeDesktopTouchBarController.self {
+			let claudePanel: ClaudeDesktopTouchBarController = ClaudeDesktopTouchBarController.load()
+			controller = claudePanel
 		} else {
 			let quickBar: AIQuickBarTouchBarController = AIQuickBarTouchBarController.load()
 			if let profile = quickProfile {

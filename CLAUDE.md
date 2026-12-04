@@ -39,7 +39,10 @@
 | Antigravity 额度监听 | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
 | Antigravity Touch Bar | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
 | 彩虹跑马灯叠加层 | `Pock/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸，完成后高亮 6 秒） |
-| Claude / ChatGPT 快捷条 | `Pock/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.anthropic.claudefordesktop`、`com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
+| ChatGPT 快捷条 | `Pock/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
+| Claude 桌面端面板 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时显示：`[ESC] [Dock] [状态+用时] [模型·5h/7d+倒计时] [Code ▶运行 !待授权] [Ctx] [随状态变化的快捷键]` |
+| Claude 桌面端状态 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中、Thinking=思考中、模型选择按钮文字=模型名；对 Electron 设置 `AXManualAccessibility`；回复结束触发彩虹跑马灯 |
+| Claude Code 桥接 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeCodeBridgeService.swift`、`scripts/claude-touchbar-bridge.sh`、`scripts/install-claude-bridge.sh` | Claude Code hooks + 状态栏把 stdin JSON 拷到 `~/Library/Application Support/Pock/ClaudeBridge/`（`statusline/<sid>.json`、`sessions/<sid>.json/.env`）；5h/7d 额度只在 Claude Code 跑过后更新，Claude 桌面聊天的上下文用量没有可读数据源 |
 | 应用生命周期与切换 | `Pock/AppController.swift`、`Pock/Utilities/HotKey.swift`、`Pock/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
 | 中英文本地化 | `Pock/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
 | 图标与品牌素材 | `Pock/Bundle/Assets.xcassets/`、`branding/` | V3 Apple 液态玻璃 AppIcon（10 尺寸）、18/36/54px 菜单栏模板图标、原始 `MAKE CHANGE` 参考图 |
