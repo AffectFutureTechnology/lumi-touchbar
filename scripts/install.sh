@@ -24,6 +24,9 @@ fi
 echo "==> Building Pock (Release), signing with: $SIGN_IDENTITY"
 # Let Xcode sign every target (app, Relaunch, QLPockWidget, Pods frameworks)
 # with the local certificate and each target's own entitlements.
+# Hardened runtime stays off (as with the previous re-sign): third-party .pock widgets run
+# in-process and may send Apple Events or load ad-hoc signed code, which the hardened
+# runtime would block without extra entitlements.
 xcodebuild \
   -workspace "$ROOT_DIR/Pock.xcworkspace" \
   -scheme Pock \
@@ -33,6 +36,7 @@ xcodebuild \
   CODE_SIGN_STYLE=Manual \
   DEVELOPMENT_TEAM= \
   OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
+  ENABLE_HARDENED_RUNTIME=NO \
   ENABLE_USER_SCRIPT_SANDBOXING=NO \
   build
 
