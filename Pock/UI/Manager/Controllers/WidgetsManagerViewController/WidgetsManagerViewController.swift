@@ -41,6 +41,21 @@ class WidgetsManagerViewController: NSViewController {
 	private var widgets: [PKWidgetInfo] {
 		return WidgetsLoader.installedWidgets.sorted(by: { $0.name < $1.name })
 	}
+
+	private enum Row {
+		case header(String)
+		case widget(PKWidgetInfo)
+		case module(AIModule)
+	}
+	/// Installed widgets, then the built-in AI modules.
+	private var rows: [Row] {
+		return [.header("widgets-manager.section.widgets".localized)]
+			+ widgets.map { .widget($0) }
+			+ [.header("widgets-manager.section.ai".localized)]
+			+ AIModuleRegistry.shared.modules.map { .module($0) }
+	}
+	private var selectedModule: AIModule?
+	private var moduleSettings: NSViewController?
 	private var selectedWidget: PKWidgetInfo? {
 		didSet {
 			if let widget = selectedWidget {
@@ -74,6 +89,7 @@ class WidgetsManagerViewController: NSViewController {
 		self.tableView.register(NSNib(nibNamed: "PKWidgetCellView", bundle: .main), forIdentifier: CellIdentifiers.widgetCell)
 		self.configureUIElements()
 		self.selectedWidget = widgets.first
+		tableView.selectRowIndexes(IndexSet(integer: widgets.isEmpty ? 2 : 1), byExtendingSelection: false)
 		if AppController.shared.isVisible == false {
 			AppController.shared.reload(shouldFetchLatestVersions: false)
 		}
@@ -131,6 +147,16 @@ extension WidgetsManagerViewController {
 	}
 	
 	private func updateUIElementsForSelectedWidget() {
+		if let module = selectedModule {
+			widgetNameLabel.stringValue = module.name
+			widgetAuthorLabel.stringValue = module.summary
+			widgetVersionLabel.stringValue = "ai-module.builtin".localized
+			widgetUninstallButton.isEnabled = false
+			widgetUpdateButton.isEnabled = false
+			widgetUpdateButton.isHighlighted = false
+			widgetUpdateStatusLabel.isHidden = true
+			return
+		}
 		guard let widget = selectedWidget else {
 			widgetNameLabel.stringValue = "widgets-manager.list.select-widget".localized
 			widgetAuthorLabel.stringValue = "--"
@@ -152,6 +178,14 @@ extension WidgetsManagerViewController {
 	}
 	
 	private func updatePreferencesContainerForSelectedPreferences() {
+		if let module = selectedModule {
+			unloadPreferencesContainerWithTitle("widgets-manager.list.no-preferences".localized)
+			guard let settings = module.makeSettingsViewController() else { return }
+			moduleSettings = settings
+			embedPreferences(settings)
+			widgetPreferencesResetButton.isHidden = true
+			return
+		}
 		guard let widget = selectedWidget, let clss = widget.preferencesClass as? PKWidgetPreference.Type else {
 			unloadPreferencesContainerWithTitle("widgets-manager.list.no-preferences".localized)
 			selectedPreferences = nil
@@ -170,6 +204,10 @@ extension WidgetsManagerViewController {
 		guard let preferences = selectedPreferences else {
 			return
 		}
+		embedPreferences(preferences)
+	}
+
+	private func embedPreferences(_ preferences: NSViewController) {
 		widgetPreferencesStatusLabel.stringValue = ""
 		widgetPreferencesStatusLabel.isHidden = true
 		addChild(preferences)
@@ -188,6 +226,9 @@ extension WidgetsManagerViewController {
         selectedPreferences?.view.removeFromSuperview()
 		selectedPreferences?.removeFromParent()
 		selectedPreferences = nil
+		moduleSettings?.view.removeFromSuperview()
+		moduleSettings?.removeFromParent()
+		moduleSettings = nil
 		widgetPreferencesStatusLabel.stringValue = title
 		widgetPreferencesStatusLabel.isHidden = false
 	}
@@ -245,10 +286,13 @@ extension WidgetsManagerViewController {
 extension WidgetsManagerViewController: NSTableViewDataSource {
 	
 	func numberOfRows(in tableView: NSTableView) -> Int {
-		return widgets.count
+		return rows.count
 	}
 	
 	func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+		if case .header = rows[row] {
+			return 24
+		}
 		return 44
 	}
 	
@@ -264,12 +308,26 @@ extension WidgetsManagerViewController: NSTableViewDelegate {
 	
 	/// View for cell in row
 	func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+		let widget: PKWidgetInfo
+		switch rows[row] {
+		case .header(let title):
+			let label = NSTextField(labelWithString: title)
+			label.font = .boldSystemFont(ofSize: NSFont.smallSystemFontSize)
+			label.textColor = .secondaryLabelColor
+			let header = NSTableCellView()
+			header.addSubview(label)
+			label.leftToSuperview(offset: 8)
+			label.centerYToSuperview()
+			return header
+		case .module(let module):
+			return AIModuleCellView(module: module)
+		case .widget(let info):
+			widget = info
+		}
 		/// Check for cell
-		guard row < widgets.count, let cell = tableView.makeView(withIdentifier: CellIdentifiers.widgetCell, owner: nil) as? PKWidgetCellView else {
+		guard let cell = tableView.makeView(withIdentifier: CellIdentifiers.widgetCell, owner: nil) as? PKWidgetCellView else {
 			return nil
 		}
-		/// Get item
-		let widget = widgets[row]
 		let disabled = disabledWidgets.contains(where: { $0 == widget.bundleIdentifier })
 		/// Setup cell
 		cell.status.image = NSImage(named: widget.loaded ? NSImage.statusAvailableName : NSImage.statusUnavailableName)
@@ -281,8 +339,86 @@ extension WidgetsManagerViewController: NSTableViewDelegate {
 		return cell
 	}
 	
+	func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
+		if case .header = rows[row] {
+			return true
+		}
+		return false
+	}
+
+	func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+		return !self.tableView(tableView, isGroupRow: row)
+	}
+
 	func tableViewSelectionDidChange(_ notification: Notification) {
-		self.selectedWidget = tableView.selectedRow > -1 ? widgets[tableView.selectedRow] : nil
+		let row = tableView.selectedRow
+		guard row > -1, row < rows.count else {
+			selectedModule = nil
+			selectedWidget = nil
+			return
+		}
+		switch rows[row] {
+		case .widget(let widget):
+			selectedModule = nil
+			selectedWidget = widget
+		case .module(let module):
+			selectedModule = module
+			selectedWidget = nil
+		case .header:
+			break
+		}
+	}
+	
+}
+
+// MARK: AI module cell
+
+/// Icon, name, one-line description and on/off switch for a built-in AI module.
+private final class AIModuleCellView: NSTableCellView {
+
+	private let module: AIModule
+
+	init(module: AIModule) {
+		self.module = module
+		super.init(frame: .zero)
+		toolTip = module.summary
+		let icon = NSImageView(image: module.icon ?? NSImage())
+		icon.contentTintColor = .controlAccentColor
+		let name = NSTextField(labelWithString: module.name)
+		name.font = .systemFont(ofSize: NSFont.systemFontSize)
+		name.lineBreakMode = .byTruncatingTail
+		let summary = NSTextField(labelWithString: module.summary)
+		summary.font = .systemFont(ofSize: NSFont.smallSystemFontSize - 1)
+		summary.textColor = .secondaryLabelColor
+		summary.lineBreakMode = .byTruncatingTail
+		let toggle = NSSwitch()
+		toggle.controlSize = .mini
+		toggle.state = module.isEnabled ? .on : .off
+		toggle.target = self
+		toggle.action = #selector(didToggle(_:))
+		[icon, name, summary, toggle].forEach { addSubview($0) }
+		icon.leftToSuperview(offset: 8)
+		icon.centerYToSuperview()
+		icon.width(18)
+		icon.height(18)
+		toggle.rightToSuperview(offset: -8)
+		toggle.centerYToSuperview()
+		name.leftToRight(of: icon, offset: 8)
+		name.rightToLeft(of: toggle, offset: -6)
+		name.topToSuperview(offset: 5)
+		summary.leftToRight(of: icon, offset: 8)
+		summary.rightToLeft(of: toggle, offset: -6)
+		summary.topToBottom(of: name, offset: 1)
+		name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+		summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+	}
+
+	required init?(coder: NSCoder) {
+		fatalError("init(coder:) has not been implemented")
+	}
+
+	@objc private func didToggle(_ sender: NSSwitch) {
+		module.isEnabled = sender.state == .on
 	}
 	
 }
