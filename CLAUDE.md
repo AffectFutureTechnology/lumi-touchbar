@@ -25,7 +25,7 @@
   PATH="$HOME/.gem/ruby/2.6.0/bin:$PATH" LANG=en_US.UTF-8 RUBYOPT="-rlogger" pod install
   ```
 - **不要移除 `use_frameworks!`** 或把 `PockKit` / `TinyConstraints` 改为静态库，否则已安装的 `Dock.pock` 等第三方 widget 会因找不到 `@rpath/*.framework` 而无法加载。
-- `Pock/Bundle/Secrets.plist` 已被 gitignore，但 Xcode target 需要存在（当前本地保留了空 plist）。
+- `Secrets.plist`（原 AppCenter 用）已从 Xcode 工程中移除，本地文件可留可删。
 
 ---
 

@@ -290,7 +290,6 @@ internal final class EscapeKeySettingsViewController: NSViewController {
 		guard index >= 0, index < EscapeKeyMode.allCases.count else { return }
 		let mode = EscapeKeyMode.allCases[index]
 		Preferences[.escapeKeyMode] = mode
-		Preferences[.alwaysShowEscapeKey] = (mode != .never)
 		updateModeUI(for: mode)
 		NotificationCenter.default.post(name: .didChangeEscapeKeySettings, object: nil)
 	}
