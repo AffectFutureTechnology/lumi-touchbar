@@ -125,6 +125,9 @@ internal struct AntigravityQuotaSnapshot {
 	}
 }
 
+/// Lightweight per-consumer handle. All handles share one `AntigravityQuotaMonitor`, so the
+/// Antigravity files are watched and parsed once no matter how many consumers are active
+/// (completion marquee watcher + quota panel).
 internal final class AntigravityQuotaService {
 
 	static let antigravityBundleIdentifiers: Set<String> = [
@@ -137,26 +140,94 @@ internal final class AntigravityQuotaService {
 		return antigravityBundleIdentifiers.contains(id)
 	}
 
+	var onUpdate: ((AntigravityQuotaSnapshot?) -> Void)?
+	var onGenerationCompleted: (() -> Void)?
+
+	/// Whether this handle wants periodic `onUpdate` calls (for live countdowns) even if nothing changed.
+	fileprivate private(set) var wantsTick: Bool = false
+	private var isStarted: Bool = false
+
+	deinit {
+		if isStarted {
+			AntigravityQuotaMonitor.shared.remove(self)
+		}
+	}
+
+	/// Must be called on the main thread.
+	func start(enableTickTimer: Bool = true) {
+		wantsTick = enableTickTimer
+		if !isStarted {
+			isStarted = true
+			AntigravityQuotaMonitor.shared.add(self)
+		}
+		AntigravityQuotaMonitor.shared.deliverLatest(to: self)
+	}
+
+	/// Must be called on the main thread.
+	func stop() {
+		guard isStarted else { return }
+		isStarted = false
+		AntigravityQuotaMonitor.shared.remove(self)
+	}
+
+	func reloadNow() {
+		AntigravityQuotaMonitor.shared.reloadNow(force: true)
+	}
+}
+
+/// Shared, strictly read-only watcher of the Antigravity Context Meter / pricing ledger JSON files.
+private final class AntigravityQuotaMonitor {
+
+	static let shared = AntigravityQuotaMonitor()
+
+	private struct FileStamp: Equatable {
+		let modified: Date?
+		let size: UInt64?
+	}
+
+	private struct WeakHandle {
+		weak var value: AntigravityQuotaService?
+	}
+
 	private let meterDirectoryURL: URL
 	private let accountsFileURL: URL
 	private let agDirectoryURL: URL
 	private let ledgerFileURL: URL
 
-	private var meterDispatchSource: DispatchSourceFileSystemObject?
-	private var agDispatchSource: DispatchSourceFileSystemObject?
+	private let queue = DispatchQueue(label: "com.pigigaldi.pock.AntigravityQuotaMonitor", qos: .utility)
+
+	// Main-thread state
+	private var handles: [WeakHandle] = []
+	private var pollTimer: Timer?
+	private var lastSnapshot: AntigravityQuotaSnapshot?
+	private var hasSnapshot: Bool = false
+	private var lastTickDelivery: Date = .distantPast
+
+	// Queue state
+	private var sources: [DispatchSourceFileSystemObject] = []
 	private var debounceWorkItem: DispatchWorkItem?
-	private var tickTimer: Timer?
-	private let queue = DispatchQueue(label: "com.pigigaldi.pock.AntigravityQuotaService", qos: .utility)
+	private var lastAccountsStamp: FileStamp?
+	private var lastLedgerStamp: FileStamp?
 
 	/// Tracks latest observed call so we only trigger completion notifications on genuinely new generations.
 	private var lastObservedCallId: String?
 	private var lastObservedCallTimestamp: Double = 0
 	private var hasCompletedInitialBaseline: Bool = false
 
-	var onUpdate: ((AntigravityQuotaSnapshot?) -> Void)?
-	var onGenerationCompleted: (() -> Void)?
+	/// Fallback poll: only `stat()`s the two files; JSON is parsed only when they changed.
+	private static let pollInterval: TimeInterval = 10
+	private static let tickInterval: TimeInterval = 30
 
-	init() {
+	private static let dayFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		formatter.locale = Locale(identifier: "en_US_POSIX")
+		formatter.calendar = Calendar(identifier: .gregorian)
+		formatter.timeZone = .current
+		formatter.dateFormat = "yyyy-MM-dd"
+		return formatter
+	}()
+
+	private init() {
 		let home = FileManager.default.homeDirectoryForCurrentUser
 		let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
 			?? home.appendingPathComponent("Library/Application Support")
@@ -166,33 +237,152 @@ internal final class AntigravityQuotaService {
 		self.ledgerFileURL = agDirectoryURL.appendingPathComponent("pricing_ledger_v1.json", isDirectory: false)
 	}
 
-	deinit {
-		stop()
-	}
+	// MARK: Handles (main thread)
 
-	func start(enableTickTimer: Bool = true) {
-		reloadNow()
-		startDirectoryWatchers()
-		if enableTickTimer {
-			startTickTimer()
+	func add(_ handle: AntigravityQuotaService) {
+		handles.removeAll { $0.value == nil || $0.value === handle }
+		handles.append(WeakHandle(value: handle))
+		if handles.count == 1 {
+			startMonitoring()
 		}
 	}
 
-	func stop() {
-		debounceWorkItem?.cancel()
-		debounceWorkItem = nil
-		tickTimer?.invalidate()
-		tickTimer = nil
-		stopDirectoryWatchers()
+	func remove(_ handle: AntigravityQuotaService) {
+		handles.removeAll { $0.value == nil || $0.value === handle }
+		if handles.isEmpty {
+			stopMonitoring()
+		}
 	}
 
-	func reloadNow() {
+	func deliverLatest(to handle: AntigravityQuotaService) {
+		if hasSnapshot {
+			handle.onUpdate?(lastSnapshot)
+		}
+	}
+
+	func reloadNow(force: Bool) {
 		queue.async { [weak self] in
-			self?.performReadAndDispatch()
+			self?.performRead(force: force)
 		}
 	}
 
-	private func performReadAndDispatch() {
+	private func startMonitoring() {
+		reloadNow(force: true)
+		queue.async { [weak self] in
+			self?.rebuildSources()
+		}
+		pollTimer?.invalidate()
+		let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+			self?.pollTick()
+		}
+		timer.tolerance = 2
+		RunLoop.main.add(timer, forMode: .common)
+		pollTimer = timer
+	}
+
+	private func stopMonitoring() {
+		pollTimer?.invalidate()
+		pollTimer = nil
+		queue.async { [weak self] in
+			self?.debounceWorkItem?.cancel()
+			self?.debounceWorkItem = nil
+			self?.cancelSources()
+			// Start fresh next time so a generation that finished while nobody listened doesn't fire.
+			self?.hasCompletedInitialBaseline = false
+			self?.lastAccountsStamp = nil
+			self?.lastLedgerStamp = nil
+		}
+	}
+
+	private func pollTick() {
+		// Cheap stat-based change check; also re-creates watchers if a directory/file appeared or was replaced.
+		queue.async { [weak self] in
+			guard let self = self else { return }
+			if self.sources.count < 4 {
+				self.rebuildSources()
+			}
+			self.performRead(force: false)
+		}
+		// Periodic refresh for live countdowns, without re-reading the files.
+		if Date().timeIntervalSince(lastTickDelivery) >= Self.tickInterval, hasSnapshot {
+			lastTickDelivery = Date()
+			let snapshot = lastSnapshot
+			for handle in handles.compactMap({ $0.value }) where handle.wantsTick {
+				handle.onUpdate?(snapshot)
+			}
+		}
+	}
+
+	// MARK: Watchers (queue)
+
+	private func rebuildSources() {
+		cancelSources()
+		// Directories catch atomic replace (write tmp + rename); files catch in-place writes.
+		for url in [meterDirectoryURL, agDirectoryURL, accountsFileURL, ledgerFileURL] {
+			if let source = makeWatcher(for: url) {
+				sources.append(source)
+			}
+		}
+	}
+
+	private func cancelSources() {
+		sources.forEach { $0.cancel() }
+		sources.removeAll()
+	}
+
+	private func makeWatcher(for url: URL) -> DispatchSourceFileSystemObject? {
+		let fd = open(url.path, O_EVTONLY)
+		guard fd >= 0 else {
+			return nil
+		}
+		let source = DispatchSource.makeFileSystemObjectSource(
+			fileDescriptor: fd,
+			eventMask: [.write, .rename, .extend, .attrib, .delete],
+			queue: queue
+		)
+		source.setEventHandler { [weak self, weak source] in
+			guard let self = self else { return }
+			if let event = source?.data, event.contains(.delete) || event.contains(.rename) {
+				// File replaced: our fd points at the old inode, re-open everything.
+				self.rebuildSources()
+			}
+			self.scheduleDebouncedReload()
+		}
+		source.setCancelHandler {
+			close(fd)
+		}
+		source.resume()
+		return source
+	}
+
+	private func scheduleDebouncedReload() {
+		debounceWorkItem?.cancel()
+		let work = DispatchWorkItem { [weak self] in
+			self?.performRead(force: false)
+		}
+		debounceWorkItem = work
+		queue.asyncAfter(deadline: .now() + 0.3, execute: work)
+	}
+
+	private func stamp(for url: URL) -> FileStamp? {
+		guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+			return nil
+		}
+		return FileStamp(
+			modified: attributes[.modificationDate] as? Date,
+			size: (attributes[.size] as? NSNumber)?.uint64Value
+		)
+	}
+
+	private func performRead(force: Bool) {
+		let accountsStamp = stamp(for: accountsFileURL)
+		let ledgerStamp = stamp(for: ledgerFileURL)
+		if !force, accountsStamp == lastAccountsStamp, ledgerStamp == lastLedgerStamp {
+			return
+		}
+		lastAccountsStamp = accountsStamp
+		lastLedgerStamp = ledgerStamp
+
 		let snapshot = readSnapshotFromDisk()
 		var didCompleteNewTurn = false
 
@@ -212,62 +402,16 @@ internal final class AntigravityQuotaService {
 		}
 
 		DispatchQueue.main.async { [weak self] in
-			self?.onUpdate?(snapshot)
+			guard let self = self else { return }
+			self.lastSnapshot = snapshot
+			self.hasSnapshot = true
+			self.lastTickDelivery = Date()
+			let active = self.handles.compactMap { $0.value }
+			active.forEach { $0.onUpdate?(snapshot) }
 			if didCompleteNewTurn {
-				self?.onGenerationCompleted?()
+				active.forEach { $0.onGenerationCompleted?() }
 			}
 		}
-	}
-
-	private func startTickTimer() {
-		DispatchQueue.main.async { [weak self] in
-			self?.tickTimer?.invalidate()
-			self?.tickTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
-				self?.reloadNow()
-			}
-		}
-	}
-
-	private func startDirectoryWatchers() {
-		stopDirectoryWatchers()
-		meterDispatchSource = makeWatcher(for: meterDirectoryURL)
-		agDispatchSource = makeWatcher(for: agDirectoryURL)
-	}
-
-	private func makeWatcher(for dirURL: URL) -> DispatchSourceFileSystemObject? {
-		let fd = open(dirURL.path, O_EVTONLY)
-		guard fd >= 0 else {
-			return nil
-		}
-		let source = DispatchSource.makeFileSystemObjectSource(
-			fileDescriptor: fd,
-			eventMask: [.write, .rename, .extend, .attrib],
-			queue: queue
-		)
-		source.setEventHandler { [weak self] in
-			self?.scheduleDebouncedReload()
-		}
-		source.setCancelHandler {
-			close(fd)
-		}
-		source.resume()
-		return source
-	}
-
-	private func stopDirectoryWatchers() {
-		meterDispatchSource?.cancel()
-		meterDispatchSource = nil
-		agDispatchSource?.cancel()
-		agDispatchSource = nil
-	}
-
-	private func scheduleDebouncedReload() {
-		debounceWorkItem?.cancel()
-		let work = DispatchWorkItem { [weak self] in
-			self?.performReadAndDispatch()
-		}
-		debounceWorkItem = work
-		queue.asyncAfter(deadline: .now() + 0.3, execute: work)
 	}
 
 	/// Strictly read-only parse of non-sensitive quota, context usage, and today's cost summary.
@@ -374,9 +518,7 @@ internal final class AntigravityQuotaService {
 			return (nil, nil)
 		}
 
-		let formatter = DateFormatter()
-		formatter.dateFormat = "yyyy-MM-dd"
-		let todayString = formatter.string(from: Date())
+		let todayString = Self.dayFormatter.string(from: Date())
 
 		var latestCall: [String: Any]?
 		var latestTimestamp: Double = -1

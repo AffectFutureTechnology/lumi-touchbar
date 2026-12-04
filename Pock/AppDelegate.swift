@@ -360,6 +360,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		let current: Bool = Preferences[.aiCompletionMarqueeEnabled]
 		Preferences[.aiCompletionMarqueeEnabled] = !current
 		updateAIToolsMenuTitles()
+		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
 	}
 
 	@objc private func previewAIMarquee() {

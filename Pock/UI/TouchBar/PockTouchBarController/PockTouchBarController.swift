@@ -105,7 +105,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			name: .didChangeAntigravityQuotaSettings,
 			object: nil
 		)
-		startCompletionWatcher()
+		updateCompletionWatcher()
 	}
 
 	private func unregisterEscapeObservers() {
@@ -118,8 +118,14 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		completionWatcher = nil
 	}
 
-	private func startCompletionWatcher() {
-		completionWatcher?.stop()
+	/// The completion watcher only runs while the marquee is enabled.
+	private func updateCompletionWatcher() {
+		guard Preferences[.aiCompletionMarqueeEnabled] as Bool else {
+			completionWatcher?.stop()
+			completionWatcher = nil
+			return
+		}
+		guard completionWatcher == nil else { return }
 		let watcher = AntigravityQuotaService()
 		watcher.onGenerationCompleted = {
 			guard Preferences[.aiCompletionMarqueeEnabled],
@@ -162,6 +168,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 
 	@objc private func antigravityQuotaSettingsDidChange() {
+		updateCompletionWatcher()
 		isAIOverlayTemporarilyDismissed = false
 		syncAntigravityQuotaPanel()
 	}
