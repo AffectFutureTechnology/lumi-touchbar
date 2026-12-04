@@ -64,8 +64,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Setup main bar menu items
 	private func addMainBarItem() {
 		if let button = mainBarItem.button {
-			button.image = NSImage(named: .pockInnerIcon)
-			button.image?.isTemplate = true
+			let icon = NSImage(named: .pockInnerIcon)
+			icon?.size = NSSize(width: 18, height: 18)
+			icon?.isTemplate = true
+			button.image = icon
 			/// Create menu
 			setupMainBarMenuItems()
 			mainBarItem.menu = mainBarMenu
