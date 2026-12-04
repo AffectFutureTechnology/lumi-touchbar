@@ -31,14 +31,12 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	private var emptyTouchBarController: EmptyTouchBarController?
 
 	/// Custom ESC key state
-	private var escapeContainerView: NSView?
-	private var escapeButton: NSButton?
-	private var escapeWidthConstraint: NSLayoutConstraint?
+	private var escapeKey: EscapeKeyItem?
 	private var lastFrontmostBundleIdentifier: String?
 	private var isObservingEscapeNotifications: Bool = false
 
 	/// AI contextual overlay & completion marquee state
-	private var activeAIOverlayController: PKTouchBarController?
+	private var activeAIOverlayController: AIOverlayTouchBarController?
 	private var activeAIOverlayBundleId: String?
 	private var isAIOverlayTemporarilyDismissed: Bool = false
 	private var completionWatcher: AntigravityQuotaService?
@@ -185,40 +183,43 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			: nil
 
 		// Determine desired overlay target
-		if wantsAntigravity, let activeId = bundleId {
-			if let existing = activeAIOverlayController as? AntigravityQuotaTouchBarController,
-			   activeAIOverlayBundleId == activeId {
-				existing.reassertOnTop()
-				return
-			}
-			dismissAntigravityQuotaPanel()
-			let controller: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
-			controller.activeBundleIdentifier = activeId
-			controller.onRequestBackToDock = { [weak self] in
-				self?.temporarilyDismissAntigravityQuotaPanel()
-			}
-			activeAIOverlayController = controller
-			activeAIOverlayBundleId = activeId
-			nav.push(controller)
-		} else if let profile = quickProfile, let activeId = bundleId {
-			if let existing = activeAIOverlayController as? AIQuickBarTouchBarController,
-			   activeAIOverlayBundleId == activeId {
-				existing.reassertOnTop()
-				return
-			}
-			dismissAntigravityQuotaPanel()
-			let controller: AIQuickBarTouchBarController = AIQuickBarTouchBarController.load()
-			controller.profile = profile
-			controller.activeBundleIdentifier = activeId
-			controller.onRequestBackToDock = { [weak self] in
-				self?.temporarilyDismissAntigravityQuotaPanel()
-			}
-			activeAIOverlayController = controller
-			activeAIOverlayBundleId = activeId
-			nav.push(controller)
+		let desiredType: AIOverlayTouchBarController.Type?
+		if wantsAntigravity {
+			desiredType = AntigravityQuotaTouchBarController.self
+		} else if quickProfile != nil {
+			desiredType = AIQuickBarTouchBarController.self
 		} else {
-			dismissAntigravityQuotaPanel()
+			desiredType = nil
 		}
+		guard let overlayType = desiredType, let activeId = bundleId else {
+			dismissAntigravityQuotaPanel()
+			return
+		}
+		if let existing = activeAIOverlayController,
+		   type(of: existing) == overlayType,
+		   activeAIOverlayBundleId == activeId {
+			existing.reassertOnTop()
+			return
+		}
+		dismissAntigravityQuotaPanel()
+		let controller: AIOverlayTouchBarController
+		if overlayType == AntigravityQuotaTouchBarController.self {
+			let quotaPanel: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
+			controller = quotaPanel
+		} else {
+			let quickBar: AIQuickBarTouchBarController = AIQuickBarTouchBarController.load()
+			if let profile = quickProfile {
+				quickBar.profile = profile
+			}
+			controller = quickBar
+		}
+		controller.activeBundleIdentifier = activeId
+		controller.onRequestBackToDock = { [weak self] in
+			self?.temporarilyDismissAntigravityQuotaPanel()
+		}
+		activeAIOverlayController = controller
+		activeAIOverlayBundleId = activeId
+		nav.push(controller)
 	}
 
 	private func temporarilyDismissAntigravityQuotaPanel() {
@@ -238,31 +239,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 
 	private func updateEscapeKeyAppearance() {
-		guard let container = escapeContainerView,
-			  let button = escapeButton,
-			  let widthConstraint = escapeWidthConstraint else {
-			return
-		}
-		let shouldShow = Preferences.shouldShowEscapeKey(for: lastFrontmostBundleIdentifier)
-		let width = CGFloat(Preferences[.escapeKeyWidth] as Double)
-		if shouldShow {
-			if button.superview !== container {
-				container.addSubview(button)
-				NSLayoutConstraint.activate([
-					button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-					button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-					button.topAnchor.constraint(equalTo: container.topAnchor),
-					button.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-				])
-			}
-			button.isHidden = false
-			widthConstraint.constant = width
-		} else {
-			button.removeFromSuperview()
-			widthConstraint.constant = 0
-		}
-		container.needsLayout = true
-		container.superview?.needsLayout = true
+		escapeKey?.update(for: lastFrontmostBundleIdentifier)
 	}
 
 	override func present() {
@@ -355,25 +332,11 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			return item
 		}
 		if identifier == .pockEscape {
-			let item = NSCustomTouchBarItem(identifier: .pockEscape)
-			item.customizationLabel = "Esc"
-			let container = NSView(frame: .zero)
-			container.translatesAutoresizingMaskIntoConstraints = false
-			let widthConstraint = container.widthAnchor.constraint(equalToConstant: CGFloat(Preferences[.escapeKeyWidth] as Double))
-			widthConstraint.isActive = true
-			container.heightAnchor.constraint(equalToConstant: 30).isActive = true
-
-			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
-			button.translatesAutoresizingMaskIntoConstraints = false
-
-			self.escapeContainerView = container
-			self.escapeButton = button
-			self.escapeWidthConstraint = widthConstraint
-
-			item.view = container
-			cachedItems[identifier] = item
-			updateEscapeKeyAppearance()
-			return item
+			let escape = EscapeKeyItem(identifier: .pockEscape)
+			escape.update(for: lastFrontmostBundleIdentifier)
+			escapeKey = escape
+			cachedItems[identifier] = escape.item
+			return escape.item
 		}
 		guard let widget = widgets[identifier] else {
 			Roger.error("Can't find `NSTouchBarItem` for given identifier: `\(identifier)`")
@@ -385,17 +348,6 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		return item
 	}
 
-	@objc private func didTapEscapeKey() {
-		let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-		guard AXIsProcessTrustedWithOptions(options) else {
-			Roger.debug("[PockTouchBarController] Accessibility permission required to send Escape key.")
-			return
-		}
-		let source = CGEventSource(stateID: .hidSystemState)
-		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: true)?.post(tap: .cghidEventTap)
-		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: false)?.post(tap: .cghidEventTap)
-	}
-	
 	// MARK: Blank Touch Bar
 	private func checkForBlankTouchBar() {
 		emptyTouchBarController?.dismiss()

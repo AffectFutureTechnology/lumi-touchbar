@@ -61,64 +61,9 @@ internal struct AIAppProfile {
 }
 
 /// Contextual Touch Bar quick-action panel for AI desktop apps (Claude Desktop, ChatGPT/Codex).
-internal final class AIQuickBarTouchBarController: PKTouchBarController {
+internal final class AIQuickBarTouchBarController: AIOverlayTouchBarController {
 
 	var profile: AIAppProfile = .claudeDesktop
-	var activeBundleIdentifier: String = "com.anthropic.claudefordesktop"
-	var onRequestBackToDock: (() -> Void)?
-
-	private var escapeContainerView: NSView?
-	private var escapeButton: NSButton?
-	private var escapeWidthConstraint: NSLayoutConstraint?
-
-	override func didLoad() {
-		super.didLoad()
-		NotificationCenter.default.addObserver(
-			self,
-			selector: #selector(escapeSettingsDidChange),
-			name: .didChangeEscapeKeySettings,
-			object: nil
-		)
-	}
-
-	deinit {
-		NotificationCenter.default.removeObserver(self)
-	}
-
-	override func present() {
-		guard AppController.shared.isLocked == false, isVisible == false else {
-			return
-		}
-		isVisible = true
-		presentModalBar()
-	}
-
-	func reassertOnTop() {
-		guard AppController.shared.isLocked == false,
-			  AppController.shared.isHiddenByUser == false,
-			  isVisible else {
-			return
-		}
-		presentModalBar()
-	}
-
-	private func presentModalBar() {
-		let placement: Int64
-		switch Preferences[.layoutStyle] as LayoutStyle {
-		case .withControlStrip:
-			placement = 0
-		case .fullWidth:
-			placement = 1
-		}
-		if #available(macOS 10.14, *) {
-			NSTouchBar.presentSystemModalTouchBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
-		} else {
-			NSTouchBar.presentSystemModalFunctionBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
-		}
-		async(after: 0.08) {
-			TouchBarHelper.hideCloseButtonIfNeeded()
-		}
-	}
 
 	override func makeTouchBar() -> NSTouchBar? {
 		let bar = NSTouchBar()
@@ -130,30 +75,10 @@ internal final class AIQuickBarTouchBarController: PKTouchBarController {
 	func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
 		switch identifier {
 		case .aiQuickEscape:
-			let item = NSCustomTouchBarItem(identifier: .aiQuickEscape)
-			let container = NSView(frame: .zero)
-			container.translatesAutoresizingMaskIntoConstraints = false
-			let widthConstraint = container.widthAnchor.constraint(equalToConstant: CGFloat(Preferences[.escapeKeyWidth] as Double))
-			widthConstraint.isActive = true
-			container.heightAnchor.constraint(equalToConstant: 30).isActive = true
-
-			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
-			button.translatesAutoresizingMaskIntoConstraints = false
-
-			self.escapeContainerView = container
-			self.escapeButton = button
-			self.escapeWidthConstraint = widthConstraint
-			item.view = container
-			updateEscapeKeyAppearance()
-			return item
+			return makeEscapeItem(.aiQuickEscape)
 
 		case .aiQuickBackToDock:
-			let item = NSCustomTouchBarItem(identifier: .aiQuickBackToDock)
-			let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
-			button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-			button.widthAnchor.constraint(equalToConstant: 52).isActive = true
-			item.view = button
-			return item
+			return makeBackToDockItem(.aiQuickBackToDock)
 
 		case .aiQuickActions:
 			let item = NSCustomTouchBarItem(identifier: .aiQuickActions)
@@ -218,67 +143,10 @@ internal final class AIQuickBarTouchBarController: PKTouchBarController {
 		}
 	}
 
-	private func updateEscapeKeyAppearance() {
-		guard let container = escapeContainerView,
-			  let button = escapeButton,
-			  let widthConstraint = escapeWidthConstraint else {
-			return
-		}
-		let shouldShow = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
-		let width = CGFloat(Preferences[.escapeKeyWidth] as Double)
-		if shouldShow {
-			if button.superview !== container {
-				container.addSubview(button)
-				NSLayoutConstraint.activate([
-					button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-					button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-					button.topAnchor.constraint(equalTo: container.topAnchor),
-					button.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-				])
-			}
-			button.isHidden = false
-			widthConstraint.constant = width
-		} else {
-			button.removeFromSuperview()
-			widthConstraint.constant = 0
-		}
-		container.needsLayout = true
-		container.superview?.needsLayout = true
-	}
-
-	@objc private func escapeSettingsDidChange() {
-		updateEscapeKeyAppearance()
-	}
-
 	@objc private func didTapActionButton(_ sender: NSButton) {
 		let idx = sender.tag
 		guard idx >= 0, idx < profile.actions.count else { return }
 		let action = profile.actions[idx]
-		sendKeyStroke(keyCode: action.keyCode, flags: action.flags)
-	}
-
-	@objc private func didTapBackToDock() {
-		onRequestBackToDock?()
-	}
-
-	@objc private func didTapEscapeKey() {
-		sendKeyStroke(keyCode: 0x35, flags: [])
-	}
-
-	private func sendKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) {
-		let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-		guard AXIsProcessTrustedWithOptions(options) else {
-			Roger.debug("[AIQuickBarTouchBarController] Accessibility permission required to send shortcut.")
-			return
-		}
-		let source = CGEventSource(stateID: .hidSystemState)
-		if let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true) {
-			down.flags = flags
-			down.post(tap: .cghidEventTap)
-		}
-		if let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) {
-			up.flags = flags
-			up.post(tap: .cghidEventTap)
-		}
+		KeyStroke.send(keyCode: action.keyCode, flags: action.flags)
 	}
 }

@@ -456,36 +456,22 @@ private final class QuotaPoolCardView: NSView {
 
 /// Touch Bar controller displayed automatically when Antigravity / Antigravity IDE is active.
 /// Flat edge-to-edge layout: [optional ESC] [Dock] [Ctx] [Model/Speed & Today] [Gemini] [Claude/GPT]
-internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
+internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarController {
 
 	private let service = AntigravityQuotaService()
 	private var latestSnapshot: AntigravityQuotaSnapshot?
 	private var showExactResetTime: Bool = false
 
 	// UI refs
-	private var escapeContainerView: NSView?
-	private var escapeButton: NSButton?
-	private var escapeWidthConstraint: NSLayoutConstraint?
 	private var cardsStackView: NSStackView?
-
-	/// Bundle ID of the active Antigravity app (desktop or IDE) for ESC rule lookup.
-	var activeBundleIdentifier: String = "com.google.antigravity"
-
-	/// Callback invoked when the user taps "Dock" to temporarily return to Pock's main bar.
-	var onRequestBackToDock: (() -> Void)?
 
 	override func didLoad() {
 		super.didLoad()
+		activeBundleIdentifier = "com.google.antigravity"
 		service.onUpdate = { [weak self] snapshot in
 			self?.latestSnapshot = snapshot
 			self?.renderSnapshot()
 		}
-		NotificationCenter.default.addObserver(
-			self,
-			selector: #selector(settingsDidChange),
-			name: .didChangeEscapeKeySettings,
-			object: nil
-		)
 		NotificationCenter.default.addObserver(
 			self,
 			selector: #selector(settingsDidChange),
@@ -495,45 +481,11 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 	}
 
 	deinit {
-		NotificationCenter.default.removeObserver(self)
 		service.stop()
 	}
 
-	override func present() {
-		guard AppController.shared.isLocked == false, isVisible == false else {
-			return
-		}
-		isVisible = true
-		presentModalBar()
+	override func overlayDidPresent() {
 		service.start(enableTickTimer: true)
-	}
-
-	/// Re-asserts this Touch Bar on top if macOS displaced it (e.g. after app update/restart or system modal sheet).
-	func reassertOnTop() {
-		guard AppController.shared.isLocked == false,
-			  AppController.shared.isHiddenByUser == false,
-			  isVisible else {
-			return
-		}
-		presentModalBar()
-	}
-
-	private func presentModalBar() {
-		let placement: Int64
-		switch Preferences[.layoutStyle] as LayoutStyle {
-		case .withControlStrip:
-			placement = 0
-		case .fullWidth:
-			placement = 1
-		}
-		if #available(macOS 10.14, *) {
-			NSTouchBar.presentSystemModalTouchBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
-		} else {
-			NSTouchBar.presentSystemModalFunctionBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
-		}
-		async(after: 0.08) {
-			TouchBarHelper.hideCloseButtonIfNeeded()
-		}
 	}
 
 	override func minimize() {
@@ -556,30 +508,10 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 	func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
 		switch identifier {
 		case .agEscape:
-			let item = NSCustomTouchBarItem(identifier: .agEscape)
-			let container = NSView(frame: .zero)
-			container.translatesAutoresizingMaskIntoConstraints = false
-			let widthConstraint = container.widthAnchor.constraint(equalToConstant: CGFloat(Preferences[.escapeKeyWidth] as Double))
-			widthConstraint.isActive = true
-			container.heightAnchor.constraint(equalToConstant: 30).isActive = true
-
-			let button = NSButton(title: "esc", target: self, action: #selector(didTapEscapeKey))
-			button.translatesAutoresizingMaskIntoConstraints = false
-
-			self.escapeContainerView = container
-			self.escapeButton = button
-			self.escapeWidthConstraint = widthConstraint
-			item.view = container
-			updateEscapeKeyAppearance()
-			return item
+			return makeEscapeItem(.agEscape)
 
 		case .agBackToDock:
-			let item = NSCustomTouchBarItem(identifier: .agBackToDock)
-			let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
-			button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-			button.widthAnchor.constraint(equalToConstant: 52).isActive = true
-			item.view = button
-			return item
+			return makeBackToDockItem(.agBackToDock)
 
 		case .agQuotaPanel:
 			let item = NSCustomTouchBarItem(identifier: .agQuotaPanel)
@@ -698,35 +630,12 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 		}
 	}
 
-	private func updateEscapeKeyAppearance() {
-		guard let container = escapeContainerView,
-			  let button = escapeButton,
-			  let widthConstraint = escapeWidthConstraint else {
-			return
-		}
-		let shouldShow = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
-		let width = CGFloat(Preferences[.escapeKeyWidth] as Double)
-		if shouldShow {
-			if button.superview !== container {
-				container.addSubview(button)
-				NSLayoutConstraint.activate([
-					button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-					button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-					button.topAnchor.constraint(equalTo: container.topAnchor),
-					button.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-				])
-			}
-			button.isHidden = false
-			widthConstraint.constant = width
-		} else {
-			button.removeFromSuperview()
-			widthConstraint.constant = 0
-		}
-		container.needsLayout = true
-		container.superview?.needsLayout = true
+	// MARK: Actions
+	override func escapeKeySettingsDidChange() {
+		super.escapeKeySettingsDidChange()
+		renderSnapshot()
 	}
 
-	// MARK: Actions
 	@objc private func settingsDidChange() {
 		updateEscapeKeyAppearance()
 		renderSnapshot()
@@ -742,18 +651,4 @@ internal final class AntigravityQuotaTouchBarController: PKTouchBarController {
 		service.reloadNow()
 	}
 
-	@objc private func didTapBackToDock() {
-		onRequestBackToDock?()
-	}
-
-	@objc private func didTapEscapeKey() {
-		let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-		guard AXIsProcessTrustedWithOptions(options) else {
-			Roger.debug("[AntigravityQuotaTouchBarController] Accessibility permission required to send Escape key.")
-			return
-		}
-		let source = CGEventSource(stateID: .hidSystemState)
-		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: true)?.post(tap: .cghidEventTap)
-		CGEvent(keyboardEventSource: source, virtualKey: 0x35, keyDown: false)?.post(tap: .cghidEventTap)
-	}
 }
