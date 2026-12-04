@@ -11,7 +11,6 @@ extension NSNotification.Name {
 	static let shouldReloadPock = NSNotification.Name("shouldReloadPock")
 	static let shouldEnableAutomaticUpdates = NSNotification.Name("shouldEnableAutomaticUpdates")
 	static let didChangeEscapeKeySettings = NSNotification.Name("didChangeEscapeKeySettings")
-	static let didChangeAntigravityQuotaSettings = NSNotification.Name("didChangeAntigravityQuotaSettings")
 }
 
 internal enum EscapeKeyMode: String, CaseIterable {
@@ -82,6 +81,7 @@ internal struct Preferences {
 		case escapeKeyMode
 		case escapeKeyApps
 		case escapeKeyWidth
+		// Legacy AI switches: read once by AIModuleRegistry's migration, never written.
 		case antigravityQuotaEnabled
 		case antigravityQuotaShowCountdown
 		case aiQuickBarsEnabled

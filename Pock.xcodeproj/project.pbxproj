@@ -75,6 +75,7 @@
 		34E78F62264EB220001CBA4E /* PKWidgetInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34291B53263C778E00768B08 /* PKWidgetInfo.swift */; };
 		34E7B98B263C65590072FE54 /* WidgetsManagerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E7B989263C65590072FE54 /* WidgetsManagerViewController.swift */; };
 		34E7B98C263C65590072FE54 /* WidgetsManagerViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34E7B98A263C65590072FE54 /* WidgetsManagerViewController.xib */; };
+		737926BDB6E2EFC123E59B0C /* BuiltInAIModules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67368B51B68C082D0BA5DE56 /* BuiltInAIModules.swift */; };
 		7C1AD00126455D0D00768B08 /* ClaudeCodeBridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD00226455D0D00768B08 /* ClaudeCodeBridgeService.swift */; };
 		7C1AD00326455D0D00768B08 /* ClaudeDesktopStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD00426455D0D00768B08 /* ClaudeDesktopStatusService.swift */; };
 		7C1AD00526455D0D00768B08 /* ClaudeDesktopTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD00626455D0D00768B08 /* ClaudeDesktopTouchBarController.swift */; };
@@ -206,6 +207,7 @@
 		34E7B98A263C65590072FE54 /* WidgetsManagerViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = WidgetsManagerViewController.xib; sourceTree = "<group>"; };
 		42458EF7CBD8C1A887586801 /* Pods-Pock.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Pock.release.xcconfig"; path = "Target Support Files/Pods-Pock/Pods-Pock.release.xcconfig"; sourceTree = "<group>"; };
 		63CFDA92C10E239DFCC9A571 /* AIModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIModule.swift; sourceTree = "<group>"; };
+		67368B51B68C082D0BA5DE56 /* BuiltInAIModules.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BuiltInAIModules.swift; sourceTree = "<group>"; };
 		7AE9B256A4CB4701408B60C0 /* Pods_Pock.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Pock.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C1AD00226455D0D00768B08 /* ClaudeCodeBridgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCodeBridgeService.swift; sourceTree = "<group>"; };
 		7C1AD00426455D0D00768B08 /* ClaudeDesktopStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeDesktopStatusService.swift; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 			isa = PBXGroup;
 			children = (
 				63CFDA92C10E239DFCC9A571 /* AIModule.swift */,
+				67368B51B68C082D0BA5DE56 /* BuiltInAIModules.swift */,
 			);
 			name = AIModules;
 			path = AIModules;
@@ -970,6 +973,7 @@
 				34291B6A263EDF9900768B08 /* EscapeKeySettingsViewController.swift in Sources */,
 				34291BA1264D0B1200768B08 /* OnBoardViewController.swift in Sources */,
 				16407BB9E6C687D4F855962D /* AIModule.swift in Sources */,
+				737926BDB6E2EFC123E59B0C /* BuiltInAIModules.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

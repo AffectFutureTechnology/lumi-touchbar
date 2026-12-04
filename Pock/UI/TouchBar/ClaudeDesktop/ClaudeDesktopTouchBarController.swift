@@ -355,17 +355,20 @@ internal final class ClaudeDesktopTouchBarController: AIOverlayTouchBarControlle
 		let now = Date()
 
 		renderStatus(now: now)
-		renderQuota(now: now)
-		let showCode = bridge.isBridgeInstalled
-		let showContext = bridge.latestContextPercentage != nil
+		let module = AIModuleRegistry.shared.claudeDesktop
+		let showQuota = module.setting("showQuota")
+		let showCode = bridge.isBridgeInstalled && module.setting("showCode")
+		let showContext = bridge.latestContextPercentage != nil && module.setting("showContext")
+		if showQuota { renderQuota(now: now) }
 		if showCode { renderCode() }
 		if showContext { renderContext() }
 
-		var views: [NSView] = [statusCard, quotaCard]
+		var views: [NSView] = [statusCard]
+		if showQuota { views.append(quotaCard) }
 		if showCode { views.append(codeCard) }
 		if showContext { views.append(contextCard) }
 		views.append(actionsStack)
-		let key = "\(showCode)-\(showContext)"
+		let key = "\(showQuota)-\(showCode)-\(showContext)"
 		if key != layoutKey {
 			layoutKey = key
 			stack.arrangedSubviews.forEach { view in

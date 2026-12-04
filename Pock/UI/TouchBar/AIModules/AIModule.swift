@@ -58,16 +58,17 @@ internal final class AIModuleRegistry {
 
 	static let shared = AIModuleRegistry()
 
+	let antigravity = AntigravityAIModule()
+	let claudeDesktop = ClaudeDesktopAIModule()
+	let quickBar = AIQuickBarAIModule()
+	let completionMarquee = CompletionMarqueeAIModule()
+
 	/// Order is overlay priority.
 	let modules: [AIModule]
 
 	private init() {
-		modules = []
+		modules = [antigravity, claudeDesktop, quickBar, completionMarquee]
 		migrateLegacyPreferences()
-	}
-
-	func module(withId id: String) -> AIModule? {
-		return modules.first { $0.id == id }
 	}
 
 	/// The enabled module that takes over the Touch Bar for the given frontmost app, if any.

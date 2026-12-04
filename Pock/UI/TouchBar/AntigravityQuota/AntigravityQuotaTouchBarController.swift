@@ -493,7 +493,7 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 		NotificationCenter.default.addObserver(
 			self,
 			selector: #selector(settingsDidChange),
-			name: .didChangeAntigravityQuotaSettings,
+			name: .didChangeAIModuleSettings,
 			object: nil
 		)
 	}
@@ -586,7 +586,7 @@ internal final class AntigravityQuotaTouchBarController: AIOverlayTouchBarContro
 			arrange([noDataButton], in: stack, key: "no-data")
 			return
 		}
-		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
+		let showCountdown = AIModuleRegistry.shared.antigravity.setting("showCountdown")
 		let isFullWidth = (Preferences[.layoutStyle] as LayoutStyle) == .fullWidth
 		let escVisible = Preferences.shouldShowEscapeKey(for: activeBundleIdentifier)
 		let escWidth: CGFloat = escVisible ? CGFloat(Preferences[.escapeKeyWidth] as Double) : 0

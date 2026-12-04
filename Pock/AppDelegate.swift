@@ -16,10 +16,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	
 	private var preferencesMenuItem: NSMenuBadgeItem!
 	private var manageWidgetsMenuItem: NSMenuBadgeItem!
-	private var antigravityQuotaMenuItem: NSMenuItem!
-	private var antigravityCountdownMenuItem: NSMenuItem!
-	private var aiQuickBarsMenuItem: NSMenuItem!
-	private var aiMarqueeMenuItem: NSMenuItem!
 
 	func applicationDidFinishLaunching(_ aNotification: Notification) {
 		/// Set Roger allowed log levels
@@ -201,41 +197,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 		// MARK: AI Tools
 		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.ai-tools".localized))
-		antigravityQuotaMenuItem = NSMenuItemCustomView.new(
-			title: "",
+		mainBarMenu.addItem(NSMenuItemCustomView.new(
+			title: "menu.ai-tools.manage".localized,
 			target: self,
-			selector: #selector(toggleAntigravityQuota),
+			selector: #selector(openWidgetsManager),
 			keyEquivalent: nil
-		)
-		mainBarMenu.addItem(antigravityQuotaMenuItem)
-		antigravityCountdownMenuItem = NSMenuItemCustomView.new(
-			title: "",
-			target: self,
-			selector: #selector(toggleAntigravityCountdown),
-			keyEquivalent: nil
-		)
-		mainBarMenu.addItem(antigravityCountdownMenuItem)
-		aiQuickBarsMenuItem = NSMenuItemCustomView.new(
-			title: "",
-			target: self,
-			selector: #selector(toggleAIQuickBars),
-			keyEquivalent: nil
-		)
-		mainBarMenu.addItem(aiQuickBarsMenuItem)
-		aiMarqueeMenuItem = NSMenuItemCustomView.new(
-			title: "",
-			target: self,
-			selector: #selector(toggleAIMarquee),
-			keyEquivalent: nil
-		)
-		mainBarMenu.addItem(aiMarqueeMenuItem)
+		))
 		mainBarMenu.addItem(NSMenuItemCustomView.new(
 			title: "menu.ai-tools.preview-marquee".localized,
 			target: self,
 			selector: #selector(previewAIMarquee),
 			keyEquivalent: nil
 		))
-		updateAIToolsMenuTitles()
 		
 		// MARK: Advanced
 		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.advanced".localized))
@@ -315,46 +288,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Open Escape key settings
 	@objc private func openEscapeKeySettings() {
 		AppController.shared.openController(EscapeKeySettingsViewController())
-	}
-
-	// MARK: AI Tools toggles
-	private func updateAIToolsMenuTitles() {
-		let enabled: Bool = Preferences[.antigravityQuotaEnabled]
-		let showCountdown: Bool = Preferences[.antigravityQuotaShowCountdown]
-		let quickBars: Bool = Preferences[.aiQuickBarsEnabled]
-		let marquee: Bool = Preferences[.aiCompletionMarqueeEnabled]
-		antigravityQuotaMenuItem.title = (enabled ? "✓ " : "    ") + "menu.ai-tools.antigravity-quota".localized
-		antigravityCountdownMenuItem.title = (showCountdown ? "✓ " : "    ") + "menu.ai-tools.antigravity-countdown".localized
-		aiQuickBarsMenuItem.title = (quickBars ? "✓ " : "    ") + "menu.ai-tools.quick-bars".localized
-		aiMarqueeMenuItem.title = (marquee ? "✓ " : "    ") + "menu.ai-tools.completion-marquee".localized
-	}
-
-	@objc private func toggleAntigravityQuota() {
-		let current: Bool = Preferences[.antigravityQuotaEnabled]
-		Preferences[.antigravityQuotaEnabled] = !current
-		updateAIToolsMenuTitles()
-		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
-	}
-
-	@objc private func toggleAntigravityCountdown() {
-		let current: Bool = Preferences[.antigravityQuotaShowCountdown]
-		Preferences[.antigravityQuotaShowCountdown] = !current
-		updateAIToolsMenuTitles()
-		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
-	}
-
-	@objc private func toggleAIQuickBars() {
-		let current: Bool = Preferences[.aiQuickBarsEnabled]
-		Preferences[.aiQuickBarsEnabled] = !current
-		updateAIToolsMenuTitles()
-		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
-	}
-
-	@objc private func toggleAIMarquee() {
-		let current: Bool = Preferences[.aiCompletionMarqueeEnabled]
-		Preferences[.aiCompletionMarqueeEnabled] = !current
-		updateAIToolsMenuTitles()
-		NotificationCenter.default.post(name: .didChangeAntigravityQuotaSettings, object: nil)
 	}
 
 	@objc private func previewAIMarquee() {

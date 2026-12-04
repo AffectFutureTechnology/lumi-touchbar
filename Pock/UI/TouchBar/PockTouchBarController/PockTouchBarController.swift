@@ -38,6 +38,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	/// AI contextual overlay & completion marquee state
 	private var activeAIOverlayController: AIOverlayTouchBarController?
 	private var activeAIOverlayBundleId: String?
+	private var activeAIOverlayModuleId: String?
 	private var isAIOverlayTemporarilyDismissed: Bool = false
 	private var completionWatcher: AntigravityQuotaService?
 	
@@ -102,7 +103,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		NotificationCenter.default.addObserver(
 			self,
 			selector: #selector(antigravityQuotaSettingsDidChange),
-			name: .didChangeAntigravityQuotaSettings,
+			name: .didChangeAIModuleSettings,
 			object: nil
 		)
 		updateCompletionWatcher()
@@ -113,14 +114,14 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		isObservingEscapeNotifications = false
 		NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didActivateApplicationNotification, object: nil)
 		NotificationCenter.default.removeObserver(self, name: .didChangeEscapeKeySettings, object: nil)
-		NotificationCenter.default.removeObserver(self, name: .didChangeAntigravityQuotaSettings, object: nil)
+		NotificationCenter.default.removeObserver(self, name: .didChangeAIModuleSettings, object: nil)
 		completionWatcher?.stop()
 		completionWatcher = nil
 	}
 
 	/// The completion watcher only runs while the marquee is enabled.
 	private func updateCompletionWatcher() {
-		guard Preferences[.aiCompletionMarqueeEnabled] as Bool else {
+		guard AIModuleRegistry.shared.completionMarquee.isEnabled else {
 			completionWatcher?.stop()
 			completionWatcher = nil
 			return
@@ -128,7 +129,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		guard completionWatcher == nil else { return }
 		let watcher = AntigravityQuotaService()
 		watcher.onGenerationCompleted = {
-			guard Preferences[.aiCompletionMarqueeEnabled],
+			guard AIModuleRegistry.shared.completionMarquee.isEnabled,
 				  !AppController.shared.isLocked,
 				  !AppController.shared.isHiddenByUser else {
 				return
@@ -183,60 +184,31 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		}
 
 		let bundleId = lastFrontmostBundleIdentifier
-		let quickBarsEnabled: Bool = Preferences[.aiQuickBarsEnabled]
-		if quickBarsEnabled || (Preferences[.aiCompletionMarqueeEnabled] as Bool) {
+		let registry = AIModuleRegistry.shared
+		if registry.claudeDesktop.isEnabled
+			|| (registry.completionMarquee.isEnabled && registry.claudeDesktop.setting("completionMarquee")) {
 			// Watches Claude Desktop in the background too, for the completion marquee.
 			ClaudeDesktopStatusService.shared.startIfNeeded()
 		}
-		let wantsClaudeDesktop = quickBarsEnabled && ClaudeDesktopTouchBarController.handles(bundleId)
-		let wantsAntigravity = (Preferences[.antigravityQuotaEnabled] as Bool)
-			&& AntigravityQuotaService.isAntigravityBundleIdentifier(bundleId)
-		let quickProfile = (Preferences[.aiQuickBarsEnabled] as Bool)
-			? AIAppProfile.profile(for: bundleId)
-			: nil
-
-		// Determine desired overlay target
-		let desiredType: AIOverlayTouchBarController.Type?
-		if wantsAntigravity {
-			desiredType = AntigravityQuotaTouchBarController.self
-		} else if wantsClaudeDesktop {
-			desiredType = ClaudeDesktopTouchBarController.self
-		} else if quickProfile != nil {
-			desiredType = AIQuickBarTouchBarController.self
-		} else {
-			desiredType = nil
-		}
-		guard let overlayType = desiredType, let activeId = bundleId else {
+		guard let activeId = bundleId, let module = registry.overlayModule(for: activeId) else {
 			dismissAntigravityQuotaPanel()
 			return
 		}
 		if let existing = activeAIOverlayController,
-		   type(of: existing) == overlayType,
+		   activeAIOverlayModuleId == module.id,
 		   activeAIOverlayBundleId == activeId {
 			existing.reassertOnTop()
 			return
 		}
 		dismissAntigravityQuotaPanel()
-		let controller: AIOverlayTouchBarController
-		if overlayType == AntigravityQuotaTouchBarController.self {
-			let quotaPanel: AntigravityQuotaTouchBarController = AntigravityQuotaTouchBarController.load()
-			controller = quotaPanel
-		} else if overlayType == ClaudeDesktopTouchBarController.self {
-			let claudePanel: ClaudeDesktopTouchBarController = ClaudeDesktopTouchBarController.load()
-			controller = claudePanel
-		} else {
-			let quickBar: AIQuickBarTouchBarController = AIQuickBarTouchBarController.load()
-			if let profile = quickProfile {
-				quickBar.profile = profile
-			}
-			controller = quickBar
-		}
+		guard let controller = module.makeOverlay(for: activeId) else { return }
 		controller.activeBundleIdentifier = activeId
 		controller.onRequestBackToDock = { [weak self] in
 			self?.temporarilyDismissAntigravityQuotaPanel()
 		}
 		activeAIOverlayController = controller
 		activeAIOverlayBundleId = activeId
+		activeAIOverlayModuleId = module.id
 		nav.push(controller)
 	}
 
@@ -249,6 +221,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		guard let controller = activeAIOverlayController else { return }
 		activeAIOverlayController = nil
 		activeAIOverlayBundleId = nil
+		activeAIOverlayModuleId = nil
 		if AppController.shared.navigationController?.visibleController === controller {
 			AppController.shared.navigationController?.popLastController()
 		} else {

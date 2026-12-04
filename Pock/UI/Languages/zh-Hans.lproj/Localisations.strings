@@ -29,10 +29,20 @@
 "menu.customization.escape-key" = "ESC 键设置…";
 // AI Tools
 "menu.ai-tools" = "AI 工具";
-"menu.ai-tools.antigravity-quota" = "Antigravity 额度面板";
 "menu.ai-tools.antigravity-countdown" = "显示重置倒计时";
-"menu.ai-tools.quick-bars" = "Claude / ChatGPT 快捷面板";
-"menu.ai-tools.completion-marquee" = "生成完成彩色跑马灯";
+"menu.ai-tools.manage" = "管理 AI 组件…";
+"ai-module.antigravity.name" = "Antigravity 额度面板";
+"ai-module.antigravity.desc" = "Antigravity 在前台时显示上下文、模型速度、今日用量与 5h/7d 额度";
+"ai-module.claude-desktop.name" = "Claude 桌面端面板";
+"ai-module.claude-desktop.desc" = "Claude 桌面端在前台时显示回复状态、额度、Claude Code 与快捷键";
+"ai-module.claude-desktop.show-quota" = "显示模型与 5h/7d 额度";
+"ai-module.claude-desktop.show-code" = "显示 Claude Code 状态";
+"ai-module.claude-desktop.show-context" = "显示上下文用量";
+"ai-module.claude-desktop.completion-marquee" = "回复完成时播放彩虹跑马灯";
+"ai-module.quick-bar.name" = "ChatGPT / Codex 快捷条";
+"ai-module.quick-bar.desc" = "ChatGPT 或 Codex 在前台时显示常用快捷操作";
+"ai-module.completion-marquee.name" = "完成彩虹跑马灯";
+"ai-module.completion-marquee.desc" = "AI 一轮回复结束时，在 Touch Bar 四周亮起 6 秒彩虹光带";
 "menu.ai-tools.preview-marquee" = "预览跑马灯效果";
 // Advanced
 "menu.advanced" = "高级";

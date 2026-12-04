@@ -31,10 +31,20 @@
 "menu.customization.escape-key" = "Escape Key Settings…";
 // AI Tools
 "menu.ai-tools" = "AI Tools";
-"menu.ai-tools.antigravity-quota" = "Antigravity Quota Bar";
 "menu.ai-tools.antigravity-countdown" = "Show Reset Countdown";
-"menu.ai-tools.quick-bars" = "Claude / ChatGPT Quick Bars";
-"menu.ai-tools.completion-marquee" = "Rainbow Marquee on Completion";
+"menu.ai-tools.manage" = "Manage AI Widgets…";
+"ai-module.antigravity.name" = "Antigravity Quota Panel";
+"ai-module.antigravity.desc" = "Shows context, model speed, today's usage and 5h/7d quota while Antigravity is in front";
+"ai-module.claude-desktop.name" = "Claude Desktop Panel";
+"ai-module.claude-desktop.desc" = "Shows reply status, quota, Claude Code and shortcuts while Claude Desktop is in front";
+"ai-module.claude-desktop.show-quota" = "Show model and 5h/7d quota";
+"ai-module.claude-desktop.show-code" = "Show Claude Code status";
+"ai-module.claude-desktop.show-context" = "Show context usage";
+"ai-module.claude-desktop.completion-marquee" = "Play rainbow marquee when a reply finishes";
+"ai-module.quick-bar.name" = "ChatGPT / Codex Quick Bar";
+"ai-module.quick-bar.desc" = "Shows common shortcuts while ChatGPT or Codex is in front";
+"ai-module.completion-marquee.name" = "Completion Rainbow Marquee";
+"ai-module.completion-marquee.desc" = "Lights a 6-second rainbow around the Touch Bar when an AI reply finishes";
 "menu.ai-tools.preview-marquee" = "Preview Rainbow Marquee";
 // Advanced
 "menu.advanced" = "Advanced";

@@ -250,7 +250,8 @@ internal final class ClaudeDesktopStatusService {
 		}
 		DispatchQueue.main.async {
 			NotificationCenter.default.post(name: .claudeDesktopReplyDidFinish, object: duration)
-			guard Preferences[.aiCompletionMarqueeEnabled],
+			guard AIModuleRegistry.shared.completionMarquee.isEnabled,
+				  AIModuleRegistry.shared.claudeDesktop.setting("completionMarquee"),
 				  !AppController.shared.isLocked,
 				  !AppController.shared.isHiddenByUser else { return }
 			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
