@@ -89,6 +89,20 @@ internal final class AIQuickBarTouchBarController: PKTouchBarController {
 		guard AppController.shared.isLocked == false, isVisible == false else {
 			return
 		}
+		isVisible = true
+		presentModalBar()
+	}
+
+	func reassertOnTop() {
+		guard AppController.shared.isLocked == false,
+			  AppController.shared.isHiddenByUser == false,
+			  isVisible else {
+			return
+		}
+		presentModalBar()
+	}
+
+	private func presentModalBar() {
 		let placement: Int64
 		switch Preferences[.layoutStyle] as LayoutStyle {
 		case .withControlStrip:
@@ -96,11 +110,13 @@ internal final class AIQuickBarTouchBarController: PKTouchBarController {
 		case .fullWidth:
 			placement = 1
 		}
-		isVisible = true
 		if #available(macOS 10.14, *) {
 			NSTouchBar.presentSystemModalTouchBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
 		} else {
 			NSTouchBar.presentSystemModalFunctionBar(touchBar, placement: placement, systemTrayItemIdentifier: nil)
+		}
+		async(after: 0.08) {
+			TouchBarHelper.hideCloseButtonIfNeeded()
 		}
 	}
 

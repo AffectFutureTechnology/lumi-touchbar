@@ -186,7 +186,9 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 
 		// Determine desired overlay target
 		if wantsAntigravity, let activeId = bundleId {
-			if activeAIOverlayController is AntigravityQuotaTouchBarController && activeAIOverlayBundleId == activeId {
+			if let existing = activeAIOverlayController as? AntigravityQuotaTouchBarController,
+			   activeAIOverlayBundleId == activeId {
+				existing.reassertOnTop()
 				return
 			}
 			dismissAntigravityQuotaPanel()
@@ -199,7 +201,9 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			activeAIOverlayBundleId = activeId
 			nav.push(controller)
 		} else if let profile = quickProfile, let activeId = bundleId {
-			if activeAIOverlayController is AIQuickBarTouchBarController && activeAIOverlayBundleId == activeId {
+			if let existing = activeAIOverlayController as? AIQuickBarTouchBarController,
+			   activeAIOverlayBundleId == activeId {
+				existing.reassertOnTop()
 				return
 			}
 			dismissAntigravityQuotaPanel()
