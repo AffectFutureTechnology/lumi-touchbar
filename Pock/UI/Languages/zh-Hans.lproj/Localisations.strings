@@ -35,11 +35,20 @@
 "ai-module.antigravity.desc" = "Antigravity 在前台时显示上下文、模型速度、今日用量与 5h/7d 额度";
 "ai-module.claude-desktop.name" = "Claude 桌面端面板";
 "ai-module.claude-desktop.desc" = "Claude 桌面端在前台时显示快捷按钮：新对话、搜索、模型选择、侧边栏、设置";
-"ai-module.claude-desktop.completion-marquee" = "回复完成时播放彩虹跑马灯";
+"ai-module.claude-desktop.completion-marquee" = "回复完成时播放跑马灯";
 "ai-module.quick-bar.name" = "ChatGPT / Codex 快捷条";
 "ai-module.quick-bar.desc" = "ChatGPT 或 Codex 在前台时显示常用快捷操作";
-"ai-module.completion-marquee.name" = "完成彩虹跑马灯";
-"ai-module.completion-marquee.desc" = "AI 一轮回复结束时，在 Touch Bar 四周亮起 6 秒彩虹光带";
+"ai-module.completion-marquee.name" = "完成跑马灯";
+"ai-module.completion-marquee.desc" = "AI 回复结束或收到微信新消息时，在 Touch Bar 四周亮起 6 秒品牌色跑马灯光带";
+"ai-module.completion-marquee.colors" = "各应用的跑马灯颜色";
+"ai-module.completion-marquee.source.claude" = "Claude";
+"ai-module.completion-marquee.source.antigravity" = "Antigravity";
+"ai-module.completion-marquee.source.wechat" = "微信";
+"ai-module.completion-marquee.style.brand" = "应用配色";
+"ai-module.completion-marquee.style.rainbow" = "彩虹";
+"ai-module.completion-marquee.style.custom" = "自定义颜色";
+"ai-module.completion-marquee.wechat" = "微信有新消息时提醒";
+"ai-module.completion-marquee.wechat-note" = "只读取 Dock 图标上的未读数字，不读取消息内容；需要辅助功能权限";
 "menu.ai-tools.preview-marquee" = "预览跑马灯效果";
 // Advanced
 "menu.advanced" = "高级";

@@ -37,12 +37,21 @@
 "ai-module.antigravity.desc" = "Shows context, model speed, today's usage and 5h/7d quota while Antigravity is in front";
 "ai-module.claude-desktop.name" = "Claude Desktop Panel";
 "ai-module.claude-desktop.desc" = "Shows shortcut buttons while Claude Desktop is in front: new chat, search, model picker, sidebar, settings";
-"ai-module.claude-desktop.completion-marquee" = "Play rainbow marquee when a reply finishes";
+"ai-module.claude-desktop.completion-marquee" = "Play marquee when a reply finishes";
 "ai-module.quick-bar.name" = "ChatGPT / Codex Quick Bar";
 "ai-module.quick-bar.desc" = "Shows common shortcuts while ChatGPT or Codex is in front";
-"ai-module.completion-marquee.name" = "Completion Rainbow Marquee";
-"ai-module.completion-marquee.desc" = "Lights a 6-second rainbow around the Touch Bar when an AI reply finishes";
-"menu.ai-tools.preview-marquee" = "Preview Rainbow Marquee";
+"ai-module.completion-marquee.name" = "Completion Marquee";
+"ai-module.completion-marquee.desc" = "Lights a 6-second marquee around the Touch Bar when an AI reply finishes or WeChat gets a new message";
+"ai-module.completion-marquee.colors" = "Marquee Colors by App";
+"ai-module.completion-marquee.source.claude" = "Claude";
+"ai-module.completion-marquee.source.antigravity" = "Antigravity";
+"ai-module.completion-marquee.source.wechat" = "WeChat";
+"ai-module.completion-marquee.style.brand" = "App Palette";
+"ai-module.completion-marquee.style.rainbow" = "Rainbow";
+"ai-module.completion-marquee.style.custom" = "Custom Color";
+"ai-module.completion-marquee.wechat" = "Alert on new WeChat messages";
+"ai-module.completion-marquee.wechat-note" = "Reads only the unread badge on WeChat's Dock icon, never message content; requires Accessibility permission";
+"menu.ai-tools.preview-marquee" = "Preview Marquee";
 // Advanced
 "menu.advanced" = "Advanced";
 "menu.advanced.re-install-default-widgets" = "Re-install default widgets…";

@@ -291,7 +291,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	}
 
 	@objc private func previewAIMarquee() {
-		RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
+		MarqueeAlerts.previewAll()
 	}
 	
 	// MARK: Open widgets manager

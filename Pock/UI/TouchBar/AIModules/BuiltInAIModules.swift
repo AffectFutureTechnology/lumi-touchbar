@@ -74,9 +74,7 @@ internal final class CompletionMarqueeAIModule: AIModule {
 	var icon: NSImage? { return symbol("rays") }
 	var legacyKeys: [String: String] { return ["enabled": Preferences.Keys.aiCompletionMarqueeEnabled.rawValue] }
 	func makeSettingsViewController() -> NSViewController? {
-		return AIModuleSettingsViewController(module: self, toggles: [], action: ("menu.ai-tools.preview-marquee", {
-			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
-		}))
+		return MarqueeAlertsSettingsViewController()
 	}
 }
 

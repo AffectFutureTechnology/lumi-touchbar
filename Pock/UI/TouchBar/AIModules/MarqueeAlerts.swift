@@ -97,8 +97,31 @@ internal enum MarqueeAlerts {
 		}
 	}
 
+	private static var previewWorkItems: [DispatchWorkItem] = []
+
+	static func cancelPreviewSequence() {
+		previewWorkItems.forEach { $0.cancel() }
+		previewWorkItems.removeAll()
+	}
+
 	static func preview(_ source: MarqueeAlertSource) {
+		cancelPreviewSequence()
 		RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: palette(for: source))
+	}
+
+	/// Plays Claude -> Antigravity -> WeChat back-to-back on the Touch Bar so the user can compare all three live.
+	static func previewAll(stepDuration: TimeInterval = 3.2) {
+		DispatchQueue.main.async {
+			cancelPreviewSequence()
+			for (index, source) in MarqueeAlertSource.allCases.enumerated() {
+				let item = DispatchWorkItem {
+					RainbowMarqueeEdgeOverlay.shared.trigger(duration: stepDuration, palette: palette(for: source))
+				}
+				previewWorkItems.append(item)
+				let delay = TimeInterval(index) * (stepDuration + 0.15)
+				DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+			}
+		}
 	}
 
 	/// Plays the alert if the marquee module and this source are on and the Touch Bar is visible.
@@ -107,6 +130,7 @@ internal enum MarqueeAlerts {
 			guard module.isEnabled, isSourceEnabled(source),
 				  !AppController.shared.isLocked,
 				  !AppController.shared.isHiddenByUser else { return }
+			cancelPreviewSequence()
 			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: palette(for: source))
 		}
 	}

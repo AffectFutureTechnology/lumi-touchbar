@@ -121,6 +121,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 
 	/// The completion watcher only runs while the marquee is enabled.
 	private func updateCompletionWatcher() {
+		WeChatBadgeWatcher.shared.sync()
 		guard AIModuleRegistry.shared.completionMarquee.isEnabled else {
 			completionWatcher?.stop()
 			completionWatcher = nil
@@ -129,12 +130,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		guard completionWatcher == nil else { return }
 		let watcher = AntigravityQuotaService()
 		watcher.onGenerationCompleted = {
-			guard AIModuleRegistry.shared.completionMarquee.isEnabled,
-				  !AppController.shared.isLocked,
-				  !AppController.shared.isHiddenByUser else {
-				return
-			}
-			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0)
+			MarqueeAlerts.fire(.antigravity)
 		}
 		watcher.start(enableTickTimer: false)
 		completionWatcher = watcher
