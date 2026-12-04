@@ -863,7 +863,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\necho \"Killing any Pock instances\"\nif pgrep Pock; then killall Pock; fi\ncp -fr $TARGET_BUILD_DIR/$PRODUCT_NAME.app /Applications/$PRODUCT_NAME.app\n";
+			shellScript = "# Custom fork: installation is handled by scripts/install.sh (/Applications/Touch Bar.app).\n# Never overwrite the official /Applications/Pock.app or kill running instances from a build.\nif [ \"${POCK_COPY_TO_APPLICATIONS:-0}\" != \"1\" ]; then exit 0; fi\nif pgrep -x Pock; then killall Pock; fi\ncp -fr \"$TARGET_BUILD_DIR/$PRODUCT_NAME.app\" \"/Applications/$PRODUCT_NAME.app\"\n";
 		};
 		FE26ADECFF38E70242F074EC /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;

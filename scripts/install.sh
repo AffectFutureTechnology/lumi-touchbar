@@ -6,14 +6,33 @@ APP_NAME="Touch Bar"
 DEST_APP="/Applications/${APP_NAME}.app"
 DERIVED_DATA="${DERIVED_DATA_PATH:-$HOME/Library/Caches/TouchBarBuild/pock}"
 
-echo "==> Building Pock (Release)..."
+SIGN_IDENTITY="${POCK_SIGN_IDENTITY:-Touch Bar Local Signing}"
+if [[ "$SIGN_IDENTITY" != "-" ]] && \
+   ! security find-identity -p codesigning "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | grep -qF "\"$SIGN_IDENTITY\""; then
+  if [[ "${ALLOW_ADHOC:-0}" == "1" ]]; then
+    echo "warning: signing identity '$SIGN_IDENTITY' not found, ALLOW_ADHOC=1 -> using ad-hoc signature." >&2
+    echo "warning: macOS Accessibility permission will be reset for this build." >&2
+    SIGN_IDENTITY="-"
+  else
+    echo "error: signing identity '$SIGN_IDENTITY' not found in login keychain." >&2
+    echo "       Unlock the keychain / re-import the certificate, or rerun with ALLOW_ADHOC=1" >&2
+    echo "       (ad-hoc signing resets the Accessibility permission)." >&2
+    exit 1
+  fi
+fi
+
+echo "==> Building Pock (Release), signing with: $SIGN_IDENTITY"
+# Let Xcode sign every target (app, Relaunch, QLPockWidget, Pods frameworks)
+# with the local certificate and each target's own entitlements.
 xcodebuild \
   -workspace "$ROOT_DIR/Pock.xcworkspace" \
   -scheme Pock \
   -configuration Release \
   -derivedDataPath "$DERIVED_DATA" \
-  CODE_SIGN_IDENTITY=- \
+  CODE_SIGN_IDENTITY="$SIGN_IDENTITY" \
+  CODE_SIGN_STYLE=Manual \
   DEVELOPMENT_TEAM= \
+  OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
   ENABLE_USER_SCRIPT_SANDBOXING=NO \
   build
 
@@ -38,13 +57,14 @@ cp -R "$BUILT_APP" "$DEST_APP"
 /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$DEST_APP/Contents/Info.plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_NAME" "$DEST_APP/Contents/Info.plist"
 
-SIGN_IDENTITY="${POCK_SIGN_IDENTITY:-Touch Bar Local Signing}"
-if ! security find-identity -p codesigning "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | grep -q "$SIGN_IDENTITY"; then
-  SIGN_IDENTITY="-"
-fi
-
-echo "==> Signing $DEST_APP with identity: $SIGN_IDENTITY ..."
-codesign --force --deep --timestamp=none --sign "$SIGN_IDENTITY" "$DEST_APP"
+# Info.plist changed after the build: re-seal only the outer bundle, keeping the
+# entitlements / hardened runtime flags Xcode applied. No --deep: nested code is
+# already signed by Xcode with its own entitlements.
+echo "==> Re-sealing $DEST_APP ..."
+codesign --force --timestamp=none \
+  --preserve-metadata=identifier,entitlements,requirements,flags,runtime \
+  --sign "$SIGN_IDENTITY" "$DEST_APP"
+codesign --verify --strict "$DEST_APP"
 
 echo "==> Launching $DEST_APP..."
 open "$DEST_APP"
