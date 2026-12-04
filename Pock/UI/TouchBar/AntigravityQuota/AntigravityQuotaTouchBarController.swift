@@ -248,13 +248,13 @@ private final class TodayStatsCardView: NSView {
 			let bright = NSColor(white: 0.90, alpha: 1.0)
 			let gold = NSColor(calibratedRed: 1.0, green: 0.82, blue: 0.35, alpha: 1.0)
 
-			text.append(NSAttributedString(string: "今日 ", attributes: [.font: labelFont, .foregroundColor: dim]))
+			text.append(NSAttributedString(string: "antigravity.quota.today".localized + " ", attributes: [.font: labelFont, .foregroundColor: dim]))
 			text.append(NSAttributedString(string: today.formattedTokens, attributes: [.font: numFont, .foregroundColor: bright]))
 			text.append(NSAttributedString(string: " · ", attributes: [.font: labelFont, .foregroundColor: dim]))
 			text.append(NSAttributedString(string: today.formattedCost, attributes: [.font: numFont, .foregroundColor: gold]))
 			bottomLabel.attributedStringValue = text
 		} else {
-			bottomLabel.stringValue = "今日 0"
+			bottomLabel.stringValue = "antigravity.quota.today".localized + " 0"
 		}
 	}
 }

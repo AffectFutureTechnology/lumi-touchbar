@@ -224,3 +224,4 @@
 
 // MARK: Antigravity Quota
 "antigravity.quota.no-data" = "Antigravity 额度未同步（轻点刷新）";
+"antigravity.quota.today" = "今日";
