@@ -45,9 +45,6 @@ internal final class ClaudeDesktopAIModule: AIModule {
 	}
 	func makeSettingsViewController() -> NSViewController? {
 		return AIModuleSettingsViewController(module: self, toggles: [
-			("showQuota", "ai-module.claude-desktop.show-quota"),
-			("showCode", "ai-module.claude-desktop.show-code"),
-			("showContext", "ai-module.claude-desktop.show-context"),
 			("completionMarquee", "ai-module.claude-desktop.completion-marquee")
 		])
 	}

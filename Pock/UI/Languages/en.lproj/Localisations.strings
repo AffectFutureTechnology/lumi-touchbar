@@ -36,10 +36,7 @@
 "ai-module.antigravity.name" = "Antigravity Quota Panel";
 "ai-module.antigravity.desc" = "Shows context, model speed, today's usage and 5h/7d quota while Antigravity is in front";
 "ai-module.claude-desktop.name" = "Claude Desktop Panel";
-"ai-module.claude-desktop.desc" = "Shows reply status, quota, Claude Code and shortcuts while Claude Desktop is in front";
-"ai-module.claude-desktop.show-quota" = "Show model and 5h/7d quota";
-"ai-module.claude-desktop.show-code" = "Show Claude Code status";
-"ai-module.claude-desktop.show-context" = "Show context usage";
+"ai-module.claude-desktop.desc" = "Shows shortcut buttons while Claude Desktop is in front: new chat, search, model picker, sidebar, settings";
 "ai-module.claude-desktop.completion-marquee" = "Play rainbow marquee when a reply finishes";
 "ai-module.quick-bar.name" = "ChatGPT / Codex Quick Bar";
 "ai-module.quick-bar.desc" = "Shows common shortcuts while ChatGPT or Codex is in front";
