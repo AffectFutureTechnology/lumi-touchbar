@@ -35,6 +35,28 @@ internal struct MarqueePalette {
 		let rgb = stops.map { $0.usingColorSpace(.deviceRGB) ?? $0 }
 		return NSGradient(colors: rgb, atLocations: locations, colorSpace: .deviceRGB)
 	}
+
+	/// Builds single-cycle CGColor stops & locations for a 360-degree GPU conic gradient (0...1).
+	fileprivate func makeConicStops() -> (colors: [CGColor], locations: [NSNumber])? {
+		guard !colors.isEmpty else { return nil }
+		var stops: [CGColor] = []
+		var locations: [NSNumber] = []
+		let n = colors.count
+		for (i, color) in colors.enumerated() {
+			let cg = (color.usingColorSpace(.deviceRGB) ?? color).cgColor
+			let start = CGFloat(i) / CGFloat(n)
+			stops.append(cg)
+			locations.append(NSNumber(value: Double(start)))
+			if banded {
+				stops.append(cg)
+				locations.append(NSNumber(value: Double(start + 0.62 / CGFloat(n))))
+			}
+		}
+		let firstCG = (colors[0].usingColorSpace(.deviceRGB) ?? colors[0]).cgColor
+		stops.append(firstCG)
+		locations.append(NSNumber(value: 1.0))
+		return (stops, locations)
+	}
 }
 
 /// Transparent pass-through view that renders a seamless rounded-rect neon marquee
@@ -111,11 +133,130 @@ private final class RainbowMarqueeEdgeView: NSView {
 	}
 }
 
-/// Where the glow also shows on the main screen's edge (for Macs without a Touch Bar).
+/// GPU-accelerated pass-through view for full-screen edge glow.
+/// Uses a rotating 360-degree conic CAGradientLayer masked by an even-odd rounded-rect ring
+/// so all four edges flow seamlessly with zero mid-edge seam and near-zero CPU usage.
+private final class ScreenEdgeGlowView: NSView {
+
+	private let haloContainer = CALayer()
+	private let coreContainer = CALayer()
+	private let haloGradient = CAGradientLayer()
+	private let coreGradient = CAGradientLayer()
+	private let haloMask = CAShapeLayer()
+	private let coreMask = CAShapeLayer()
+	private let cornerRadius: CGFloat
+
+	init(frame: NSRect, cornerRadius: CGFloat, palette: MarqueePalette, duration: TimeInterval) {
+		self.cornerRadius = cornerRadius
+		super.init(frame: frame)
+		wantsLayer = true
+		layer?.backgroundColor = NSColor.clear.cgColor
+		layer?.masksToBounds = true
+		layer?.opacity = 0.0
+
+		setupRing(container: haloContainer, gradient: haloGradient, mask: haloMask, opacity: 0.36, palette: palette)
+		setupRing(container: coreContainer, gradient: coreGradient, mask: coreMask, opacity: 0.96, palette: palette)
+		layoutRings()
+		startGPUAnimations(duration: duration)
+	}
+
+	required init?(coder: NSCoder) {
+		fatalError("init(coder:) has not been implemented")
+	}
+
+	override var isOpaque: Bool { false }
+	override func hitTest(_ point: NSPoint) -> NSView? { return nil }
+
+	override func layout() {
+		super.layout()
+		layoutRings()
+	}
+
+	private func setupRing(container: CALayer, gradient: CAGradientLayer, mask: CAShapeLayer, opacity: Float, palette: MarqueePalette) {
+		container.opacity = opacity
+		container.masksToBounds = true
+		gradient.type = .conic
+		gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+		gradient.endPoint = CGPoint(x: 0.5, y: 1.0)
+		if let stops = palette.makeConicStops() {
+			gradient.colors = stops.colors
+			gradient.locations = stops.locations
+		}
+		mask.fillRule = .evenOdd
+		mask.fillColor = NSColor.white.cgColor
+		container.addSublayer(gradient)
+		container.mask = mask
+		layer?.addSublayer(container)
+	}
+
+	private func layoutRings() {
+		CATransaction.begin()
+		CATransaction.setDisableActions(true)
+		let b = bounds
+		let side = hypot(b.width, b.height) + 16
+		let center = CGPoint(x: b.midX, y: b.midY)
+		let gradBounds = CGRect(x: 0, y: 0, width: side, height: side)
+
+		for (container, gradient) in [(haloContainer, haloGradient), (coreContainer, coreGradient)] {
+			container.frame = b
+			gradient.bounds = gradBounds
+			gradient.position = center
+		}
+		haloMask.frame = b
+		haloMask.path = ringPath(in: b, inset: 0.5, thickness: 9.0, radius: cornerRadius)
+		coreMask.frame = b
+		coreMask.path = ringPath(in: b, inset: 1.5, thickness: 4.2, radius: max(1.0, cornerRadius - 1.0))
+		CATransaction.commit()
+	}
+
+	private func ringPath(in rect: CGRect, inset: CGFloat, thickness: CGFloat, radius: CGFloat) -> CGPath {
+		let outer = rect.insetBy(dx: inset, dy: inset)
+		let inner = outer.insetBy(dx: thickness, dy: thickness)
+		let path = CGMutablePath()
+		guard inner.width > 0, inner.height > 0 else { return path }
+		let outerR = min(radius, min(outer.width, outer.height) / 2.0)
+		let innerR = max(1.0, outerR - thickness * 0.7)
+		path.addRoundedRect(in: outer, cornerWidth: outerR, cornerHeight: outerR)
+		path.addRoundedRect(in: inner, cornerWidth: innerR, cornerHeight: innerR)
+		return path
+	}
+
+	private func startGPUAnimations(duration: TimeInterval) {
+		let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+		spin.fromValue = 0.0
+		spin.toValue = -Double.pi * 2.0
+		spin.duration = 1.65
+		spin.repeatCount = .infinity
+		spin.isRemovedOnCompletion = false
+		haloGradient.add(spin, forKey: "lumiSpin")
+		coreGradient.add(spin, forKey: "lumiSpin")
+
+		let total = max(1.5, duration)
+		let fadeIn = min(0.25, total * 0.25)
+		let fadeOut = min(0.65, total * 0.35)
+		let fade = CAKeyframeAnimation(keyPath: "opacity")
+		fade.values = [0.0, 1.0, 1.0, 0.0]
+		fade.keyTimes = [
+			NSNumber(value: 0.0),
+			NSNumber(value: fadeIn / total),
+			NSNumber(value: max(fadeIn / total, (total - fadeOut) / total)),
+			NSNumber(value: 1.0)
+		]
+		fade.duration = total
+		fade.fillMode = .forwards
+		fade.isRemovedOnCompletion = false
+		layer?.add(fade, forKey: "lumiFade")
+	}
+}
+
+/// Where the glow also shows on the screen's edge (for Macs without a Touch Bar or multi-display setups).
 internal enum ScreenEdgeGlowMode: String, CaseIterable {
 	/// Only when no Touch Bar is visible (Macs without one, or the bar is off).
 	case auto
+	/// Always show on the active/main display.
 	case always
+	/// Always show on every connected display.
+	case allScreens
 	case off
 
 	static let defaultsKey = "aiModule.completionMarquee.screenEdge"
@@ -132,7 +273,7 @@ internal extension Notification.Name {
 	static let lumiScreenGlowDidChange = Notification.Name("io.github.affectfuturetechnology.lumi.screenGlowDidChange")
 }
 
-/// Manages the Touch Bar edge rainbow marquee animation when an AI generation finishes.
+/// Manages the Touch Bar and screen-edge marquee animation when an AI generation finishes or an alert fires.
 internal final class RainbowMarqueeEdgeOverlay {
 
 	static let shared = RainbowMarqueeEdgeOverlay()
@@ -140,6 +281,7 @@ internal final class RainbowMarqueeEdgeOverlay {
 	private var overlayViews: [RainbowMarqueeEdgeView] = []
 	private var screenWindows: [NSWindow] = []
 	private var timer: Timer?
+	private var tearDownWorkItem: DispatchWorkItem?
 	private var startTime: TimeInterval = 0
 	private var totalDuration: TimeInterval = 6.0
 
@@ -158,35 +300,64 @@ internal final class RainbowMarqueeEdgeOverlay {
 		}
 	}
 
+	private func targetScreens(for mode: ScreenEdgeGlowMode, hasTouchBar: Bool) -> [NSScreen] {
+		switch mode {
+		case .off:
+			return []
+		case .auto:
+			guard !hasTouchBar else { return [] }
+			if let main = NSScreen.main ?? NSScreen.screens.first { return [main] }
+			return []
+		case .always:
+			if let main = NSScreen.main ?? NSScreen.screens.first { return [main] }
+			return []
+		case .allScreens:
+			return NSScreen.screens
+		}
+	}
+
 	private func startAnimation(duration: TimeInterval, palette: MarqueePalette) {
 		tearDown()
-		let gradient = palette.makeTwoCycleGradient()
-
+		let effectiveDuration = max(1.5, duration)
 		let targets = activeTouchBarHostViews()
-		let mode = ScreenEdgeGlowMode.current
-		if mode == .always || (mode == .auto && targets.isEmpty), let screen = NSScreen.main {
-			addScreenEdgeWindow(on: screen, gradient: gradient)
+		let screens = targetScreens(for: ScreenEdgeGlowMode.current, hasTouchBar: !targets.isEmpty)
+
+		guard !targets.isEmpty || !screens.isEmpty else { return }
+
+		if !screens.isEmpty {
+			for screen in screens {
+				addScreenEdgeWindow(on: screen, palette: palette, duration: effectiveDuration)
+			}
 			NotificationCenter.default.post(name: .lumiScreenGlowDidChange, object: palette.colors.first)
 		}
-		guard !targets.isEmpty || !screenWindows.isEmpty else { return }
 
-		for host in targets {
-			let view = RainbowMarqueeEdgeView(frame: host.bounds)
-			view.autoresizingMask = [.width, .height]
-			view.edgeAlpha = 0.0
-			view.gradient = gradient
-			host.addSubview(view, positioned: .above, relativeTo: nil)
-			overlayViews.append(view)
-		}
+		if !targets.isEmpty {
+			let gradient = palette.makeTwoCycleGradient()
+			for host in targets {
+				let view = RainbowMarqueeEdgeView(frame: host.bounds)
+				view.autoresizingMask = [.width, .height]
+				view.edgeAlpha = 0.0
+				view.gradient = gradient
+				host.addSubview(view, positioned: .above, relativeTo: nil)
+				overlayViews.append(view)
+			}
 
-		startTime = CACurrentMediaTime()
-		totalDuration = max(1.5, duration)
+			startTime = CACurrentMediaTime()
+			totalDuration = effectiveDuration
 
-		timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-			self?.tick()
-		}
-		if let timer = timer {
-			RunLoop.main.add(timer, forMode: .common)
+			timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+				self?.tick()
+			}
+			if let timer = timer {
+				RunLoop.main.add(timer, forMode: .common)
+			}
+		} else {
+			// GPU-only path for screen-edge glow: no 30fps CPU timer needed.
+			let work = DispatchWorkItem { [weak self] in
+				self?.tearDown()
+			}
+			tearDownWorkItem = work
+			DispatchQueue.main.asyncAfter(deadline: .now() + effectiveDuration + 0.05, execute: work)
 		}
 	}
 
@@ -222,6 +393,8 @@ internal final class RainbowMarqueeEdgeOverlay {
 	private func tearDown() {
 		timer?.invalidate()
 		timer = nil
+		tearDownWorkItem?.cancel()
+		tearDownWorkItem = nil
 		for view in overlayViews {
 			view.removeFromSuperview()
 		}
@@ -233,8 +406,8 @@ internal final class RainbowMarqueeEdgeOverlay {
 		}
 	}
 
-	/// A click-through, borderless window over the whole screen that only draws the ring.
-	private func addScreenEdgeWindow(on screen: NSScreen, gradient: NSGradient?) {
+	/// A click-through, borderless window over the whole screen that only draws the GPU ring.
+	private func addScreenEdgeWindow(on screen: NSScreen, palette: MarqueePalette, duration: TimeInterval) {
 		let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
 		window.isOpaque = false
 		window.backgroundColor = .clear
@@ -243,17 +416,23 @@ internal final class RainbowMarqueeEdgeOverlay {
 		window.isReleasedWhenClosed = false
 		window.level = .screenSaver
 		window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-		let view = RainbowMarqueeEdgeView(frame: NSRect(origin: .zero, size: screen.frame.size))
-		view.autoresizingMask = [.width, .height]
-		view.edgeAlpha = 0.0
-		view.gradient = gradient
-		view.ringScale = 2.2
 		// Built-in displays with a notch have rounded corners; external ones are square.
-		if #available(macOS 12.0, *), screen.safeAreaInsets.top > 0 { view.cornerRadius = 12 } else { view.cornerRadius = 2 }
+		let radius: CGFloat
+		if #available(macOS 12.0, *), screen.safeAreaInsets.top > 0 {
+			radius = 12
+		} else {
+			radius = 2
+		}
+		let view = ScreenEdgeGlowView(
+			frame: NSRect(origin: .zero, size: screen.frame.size),
+			cornerRadius: radius,
+			palette: palette,
+			duration: duration
+		)
+		view.autoresizingMask = [.width, .height]
 		window.contentView = view
 		window.setFrame(screen.frame, display: false)
 		window.orderFrontRegardless()
-		overlayViews.append(view)
 		screenWindows.append(window)
 	}
 
