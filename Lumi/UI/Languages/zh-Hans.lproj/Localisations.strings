@@ -6,7 +6,7 @@
 */
 
 // MARK: Base
-"base.website_url" = "https://pock.app";
+"base.website_url" = "https://github.com/AffectFutureTechnology/lumi-touchbar";
 "base.widget" = "组件";
 
 // MARK: General
@@ -123,7 +123,7 @@
 // MARK: Widgets Manager
 "widgets-manager.section.widgets" = "已安装组件";
 "widgets-manager.section.ai" = "AI 组件";
-"ai-module.builtin" = "Touch Bar 内置";
+"ai-module.builtin" = "Lumi 内置";
 "widgets-manager.list.title" = "组件管理器";
 "widgets-manager.list.select-widget" = "请从列表中选择一个组件";
 "widgets-manager.list.will-be-updated" = "即将更新「%@」组件";

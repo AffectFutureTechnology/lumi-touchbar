@@ -80,7 +80,7 @@
                                     <constraints>
                                         <constraint firstAttribute="width" constant="140" id="Nyb-Re-1Cn"/>
                                     </constraints>
-                                    <textFieldCell key="cell" selectable="YES" alignment="center" title="pock.app" id="cuv-gB-iKR">
+                                    <textFieldCell key="cell" selectable="YES" alignment="center" title="Lumi 流光" id="cuv-gB-iKR">
                                         <font key="font" metaFont="miniSystem"/>
                                         <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>

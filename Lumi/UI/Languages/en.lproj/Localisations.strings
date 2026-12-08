@@ -8,7 +8,7 @@
 */
 
 // MARK: Base
-"base.website_url" = "https://pock.app";
+"base.website_url" = "https://github.com/AffectFutureTechnology/lumi-touchbar";
 "base.widget" = "widget";
 
 // MARK: General
@@ -125,7 +125,7 @@ You can always configure default settings from `System Preferences > Keyboard` t
 // MARK: Widgets Manager
 "widgets-manager.section.widgets" = "Installed Widgets";
 "widgets-manager.section.ai" = "AI Widgets";
-"ai-module.builtin" = "Built into Touch Bar";
+"ai-module.builtin" = "Built into Lumi";
 "widgets-manager.list.title" = "Widgets Manager";
 "widgets-manager.list.select-widget" = "Select a widget from the list";
 "widgets-manager.list.will-be-updated" = "\"%@\" widget will be updated";

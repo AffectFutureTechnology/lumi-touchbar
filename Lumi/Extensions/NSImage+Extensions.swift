@@ -10,6 +10,7 @@ import AppKit
 
 extension NSImage.Name {
 	static var lumiInnerIcon = NSImage.Name("pock-inner-icon")
+	static var lumiStatusPaused = NSImage.Name("lumi-status-paused")
 	static var widgetIcon = NSImage.Name("widget-icon")
 }
 

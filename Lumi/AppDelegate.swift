@@ -79,6 +79,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		/// Register for notifications
 		NotificationCenter.default.addObserver(self, selector: #selector(updateMenuItemsAfterLatestVersionsFetch), name: .didFetchLatestVersions, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(screenGlowDidChange(_:)), name: .lumiScreenGlowDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(hiddenStateDidChange), name: .lumiHiddenStateDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(claudeAdapterHealthDidChange), name: .claudeDesktopAdapterHealthDidChange, object: nil)
 		
 		/// Load installed widgets and prepare touch bar
@@ -106,6 +107,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		mainBarItem.button?.contentTintColor = notification.object as? NSColor
 	}
 
+	@objc private func hiddenStateDidChange() {
+		updateMainBarIcon()
+	}
+
+	private func updateMainBarIcon() {
+		let name: NSImage.Name = AppController.shared.isHiddenByUser ? .lumiStatusPaused : .lumiInnerIcon
+		let icon = NSImage(named: name) ?? NSImage(named: .lumiInnerIcon)
+		icon?.size = NSSize(width: 18, height: 18)
+		icon?.isTemplate = true
+		mainBarItem.button?.image = icon
+	}
+
 	@objc private func claudeAdapterHealthDidChange() {
 		claudeSelfCheckMenuItem.setBadge(ClaudeDesktopStatusService.shared.adapterLooksBroken ? "!" : nil)
 	}
@@ -128,11 +141,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 	// MARK: Setup main bar menu items
 	private func addMainBarItem() {
-		if let button = mainBarItem.button {
-			let icon = NSImage(named: .lumiInnerIcon)
-			icon?.size = NSSize(width: 18, height: 18)
-			icon?.isTemplate = true
-			button.image = icon
+		if mainBarItem.button != nil {
+			updateMainBarIcon()
 			/// Create menu
 			setupMainBarMenuItems()
 			mainBarItem.menu = mainBarMenu

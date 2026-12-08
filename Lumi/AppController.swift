@@ -10,6 +10,10 @@ import Combine
 import Magnet
 import PockKit
 
+internal extension Notification.Name {
+	static let lumiHiddenStateDidChange = Notification.Name("io.github.affectfuturetechnology.lumi.hiddenStateDidChange")
+}
+
 internal struct MessageAction {
 	internal enum Key: String {
 		case none = "", esc = "\u{1b}", enter = "\r"
@@ -77,7 +81,14 @@ internal class AppController: NSResponder {
 	}
     
     internal private(set) var isLocked: Bool = false
-    internal private(set) var isHiddenByUser: Bool = false
+    internal private(set) var isHiddenByUser: Bool = false {
+        didSet {
+            guard oldValue != isHiddenByUser else { return }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .lumiHiddenStateDidChange, object: self.isHiddenByUser)
+            }
+        }
+    }
     
     /// Listen for lock notifications
     private lazy var disposeBag = Set<AnyCancellable>()
