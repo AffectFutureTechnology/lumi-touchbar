@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Plays Lumi's completion glow from a terminal or a hook.
+#   lumi-glow                 # rainbow
+#   lumi-glow claude          # claude | antigravity | wechat | rainbow | <bundle id of an app added in Lumi>
+#   lumi-glow - FF9500 3      # custom color (RRGGBB), duration in seconds (1.5-30)
+set -euo pipefail
+app="${1:--}"; color="${2:-}"; duration="${3:-}"
+q=""
+[[ "$app" != "-" ]] && q+="&app=$app"
+[[ -n "$color" ]] && q+="&color=${color#\#}"
+[[ -n "$duration" ]] && q+="&duration=$duration"
+exec open -g "lumi://glow?${q#&}"
