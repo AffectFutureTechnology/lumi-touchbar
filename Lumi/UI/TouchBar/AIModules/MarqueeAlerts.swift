@@ -128,12 +128,40 @@ internal enum MarqueeAlerts {
 	/// Plays the alert if the marquee module and this source are on and the Touch Bar is visible.
 	static func fire(_ source: MarqueeAlertSource) {
 		DispatchQueue.main.async {
-			guard module.isEnabled, isSourceEnabled(source),
+			guard isSourceEnabled(source) else { return }
+			play(palette(for: source))
+		}
+	}
+
+	/// Plays a glow if the marquee module is on and the screen isn't locked or the bar hidden by the user.
+	static func play(_ palette: MarqueePalette, duration: TimeInterval = 6.0) {
+		DispatchQueue.main.async {
+			guard module.isEnabled,
 				  !AppController.shared.isLocked,
 				  !AppController.shared.isHiddenByUser else { return }
 			cancelPreviewSequence()
-			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: palette(for: source))
+			RainbowMarqueeEdgeOverlay.shared.trigger(duration: duration, palette: palette)
 		}
+	}
+
+	/// `lumi://glow?app=claude|antigravity|wechat|rainbow|<bundle id of an added app>&color=RRGGBB&duration=6`
+	/// (all optional). Anything can open this URL, so it only ever plays a short glow.
+	static func handle(url: URL) {
+		guard url.scheme?.lowercased() == "lumi", url.host?.lowercased() == "glow" else { return }
+		var query: [String: String] = [:]
+		URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.forEach { query[$0.name.lowercased()] = $0.value }
+		play(urlPalette(app: query["app"], color: query["color"]),
+			 duration: min(30, max(1.5, query["duration"].flatMap(Double.init) ?? 6)))
+	}
+
+	static func urlPalette(app: String?, color: String?) -> MarqueePalette {
+		if let hex = color?.trimmingCharacters(in: CharacterSet(charactersIn: "# ")), hex.count == 6, let value = UInt32(hex, radix: 16) {
+			return .single(rgb(value))
+		}
+		guard let app = app?.lowercased() else { return .rainbow }
+		if let source = MarqueeAlertSource(rawValue: app) { return palette(for: source) }
+		if let custom = customApps.first(where: { $0.bundleIdentifier.lowercased() == app }) { return custom.palette }
+		return .rainbow
 	}
 }
 
@@ -197,12 +225,8 @@ internal extension MarqueeAlerts {
 
 	static func fireCustom(bundleIdentifier: String) {
 		DispatchQueue.main.async {
-			guard AIModuleRegistry.shared.completionMarquee.isEnabled,
-				  let app = customApps.first(where: { $0.bundleIdentifier == bundleIdentifier && $0.enabled }),
-				  !AppController.shared.isLocked,
-				  !AppController.shared.isHiddenByUser else { return }
-			cancelPreviewSequence()
-			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: app.palette)
+			guard let app = customApps.first(where: { $0.bundleIdentifier == bundleIdentifier && $0.enabled }) else { return }
+			play(app.palette)
 		}
 	}
 }
@@ -353,6 +377,16 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		}
 		stack.addArrangedSubview(grid)
 
+		let edgeLabel = NSTextField(labelWithString: "ai-module.completion-marquee.screen-edge".localized)
+		let edgePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+		ScreenEdgeGlowMode.allCases.forEach { edgePopup.addItem(withTitle: $0.titleKey.localized) }
+		edgePopup.selectItem(at: ScreenEdgeGlowMode.allCases.firstIndex(of: .current) ?? 0)
+		edgePopup.target = self
+		edgePopup.action = #selector(didChangeScreenEdge(_:))
+		let edgeRow = NSStackView(views: [edgeLabel, edgePopup])
+		edgeRow.spacing = 10
+		stack.addArrangedSubview(edgeRow)
+
 		let wechat = NSButton(checkboxWithTitle: "ai-module.completion-marquee.wechat".localized, target: self, action: #selector(didToggleWeChat(_:)))
 		wechat.state = MarqueeAlerts.isSourceEnabled(.wechat) ? .on : .off
 		stack.addArrangedSubview(wechat)
@@ -493,6 +527,11 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 	@objc private func didTapPreview(_ sender: NSButton) {
 		guard let source = source(of: sender) else { return }
 		MarqueeAlerts.preview(source)
+	}
+
+	@objc private func didChangeScreenEdge(_ sender: NSPopUpButton) {
+		ScreenEdgeGlowMode.current = ScreenEdgeGlowMode.allCases[max(0, sender.indexOfSelectedItem)]
+		if ScreenEdgeGlowMode.current != .off { MarqueeAlerts.preview(.claude) }
 	}
 
 	@objc private func didToggleWeChat(_ sender: NSButton) {

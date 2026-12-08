@@ -51,6 +51,9 @@ private final class RainbowMarqueeEdgeView: NSView {
 	var gradient: NSGradient? = MarqueePalette.rainbow.makeTwoCycleGradient() {
 		didSet { needsDisplay = true }
 	}
+	/// Touch Bar: 1 and 6.5pt corners. Screen edge: thicker ring, display corner radius.
+	var ringScale: CGFloat = 1
+	var cornerRadius: CGFloat = 6.5
 
 	override var isFlipped: Bool { true }
 	override var isOpaque: Bool { false }
@@ -64,8 +67,8 @@ private final class RainbowMarqueeEdgeView: NSView {
 		guard edgeAlpha > 0.01, bounds.width > 20, bounds.height > 10, let gradient = gradient else { return }
 
 		// Two passes: soft outer glow (3.8pt) + crisp inner neon core (2.0pt).
-		drawRing(gradient, inset: 0.3, thickness: 3.8, cornerRadius: 6.5, alpha: 0.34 * edgeAlpha)
-		drawRing(gradient, inset: 0.8, thickness: 2.0, cornerRadius: 6.0, alpha: 0.98 * edgeAlpha)
+		drawRing(gradient, inset: 0.3, thickness: 3.8 * ringScale, cornerRadius: cornerRadius, alpha: 0.34 * edgeAlpha)
+		drawRing(gradient, inset: 0.8, thickness: 2.0 * ringScale, cornerRadius: cornerRadius - 0.5, alpha: 0.98 * edgeAlpha)
 	}
 
 	private func drawRing(_ gradient: NSGradient, inset: CGFloat, thickness: CGFloat, cornerRadius: CGFloat, alpha: CGFloat) {
@@ -108,12 +111,34 @@ private final class RainbowMarqueeEdgeView: NSView {
 	}
 }
 
+/// Where the glow also shows on the main screen's edge (for Macs without a Touch Bar).
+internal enum ScreenEdgeGlowMode: String, CaseIterable {
+	/// Only when no Touch Bar is visible (Macs without one, or the bar is off).
+	case auto
+	case always
+	case off
+
+	static let defaultsKey = "aiModule.completionMarquee.screenEdge"
+	static var current: ScreenEdgeGlowMode {
+		get { return UserDefaults.standard.string(forKey: defaultsKey).flatMap(ScreenEdgeGlowMode.init(rawValue:)) ?? .auto }
+		set { UserDefaults.standard.set(newValue.rawValue, forKey: defaultsKey) }
+	}
+	var titleKey: String { return "ai-module.completion-marquee.screen-edge.\(rawValue)" }
+}
+
+internal extension Notification.Name {
+	/// Posted on main when a screen-edge glow starts (object: its first NSColor) and ends (object: nil),
+	/// so the menu bar icon can take the glow's color too.
+	static let lumiScreenGlowDidChange = Notification.Name("io.github.affectfuturetechnology.lumi.screenGlowDidChange")
+}
+
 /// Manages the Touch Bar edge rainbow marquee animation when an AI generation finishes.
 internal final class RainbowMarqueeEdgeOverlay {
 
 	static let shared = RainbowMarqueeEdgeOverlay()
 
 	private var overlayViews: [RainbowMarqueeEdgeView] = []
+	private var screenWindows: [NSWindow] = []
 	private var timer: Timer?
 	private var startTime: TimeInterval = 0
 	private var totalDuration: TimeInterval = 6.0
@@ -138,7 +163,12 @@ internal final class RainbowMarqueeEdgeOverlay {
 		let gradient = palette.makeTwoCycleGradient()
 
 		let targets = activeTouchBarHostViews()
-		guard !targets.isEmpty else { return }
+		let mode = ScreenEdgeGlowMode.current
+		if mode == .always || (mode == .auto && targets.isEmpty), let screen = NSScreen.main {
+			addScreenEdgeWindow(on: screen, gradient: gradient)
+			NotificationCenter.default.post(name: .lumiScreenGlowDidChange, object: palette.colors.first)
+		}
+		guard !targets.isEmpty || !screenWindows.isEmpty else { return }
 
 		for host in targets {
 			let view = RainbowMarqueeEdgeView(frame: host.bounds)
@@ -196,6 +226,35 @@ internal final class RainbowMarqueeEdgeOverlay {
 			view.removeFromSuperview()
 		}
 		overlayViews.removeAll()
+		if !screenWindows.isEmpty {
+			screenWindows.forEach { $0.orderOut(nil) }
+			screenWindows.removeAll()
+			NotificationCenter.default.post(name: .lumiScreenGlowDidChange, object: nil)
+		}
+	}
+
+	/// A click-through, borderless window over the whole screen that only draws the ring.
+	private func addScreenEdgeWindow(on screen: NSScreen, gradient: NSGradient?) {
+		let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+		window.isOpaque = false
+		window.backgroundColor = .clear
+		window.hasShadow = false
+		window.ignoresMouseEvents = true
+		window.isReleasedWhenClosed = false
+		window.level = .screenSaver
+		window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+		let view = RainbowMarqueeEdgeView(frame: NSRect(origin: .zero, size: screen.frame.size))
+		view.autoresizingMask = [.width, .height]
+		view.edgeAlpha = 0.0
+		view.gradient = gradient
+		view.ringScale = 2.2
+		// Built-in displays with a notch have rounded corners; external ones are square.
+		if #available(macOS 12.0, *), screen.safeAreaInsets.top > 0 { view.cornerRadius = 12 } else { view.cornerRadius = 2 }
+		window.contentView = view
+		window.setFrame(screen.frame, display: false)
+		window.orderFrontRegardless()
+		overlayViews.append(view)
+		screenWindows.append(window)
 	}
 
 	private func activeTouchBarHostViews() -> [NSView] {
