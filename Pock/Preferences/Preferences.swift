@@ -162,6 +162,10 @@ internal struct Preferences {
 	}
 
 	static func shouldShowEscapeKey(for bundleIdentifier: String?) -> Bool {
+		// The "esc" component in the widgets manager switches the key off everywhere.
+		guard AIModuleRegistry.shared.escapeKey.isEnabled else {
+			return false
+		}
 		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
 		let apps: [String] = Preferences[.escapeKeyApps]
 		switch mode {

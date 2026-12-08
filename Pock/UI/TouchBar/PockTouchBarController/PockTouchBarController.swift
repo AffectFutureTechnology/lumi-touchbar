@@ -165,6 +165,8 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	}
 
 	@objc private func antigravityQuotaSettingsDidChange() {
+		// The esc component may have been switched on/off in the widgets manager.
+		escapeKeySettingsDidChange()
 		updateCompletionWatcher()
 		isAIOverlayTemporarilyDismissed = false
 		syncAntigravityQuotaPanel()

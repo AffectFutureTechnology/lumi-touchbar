@@ -12,6 +12,26 @@ private func symbol(_ name: String) -> NSImage? {
 	return nil
 }
 
+/// The `esc` key on the left of every bar. Off hides it everywhere; its settings are the
+/// existing per-app rules (always / only in these apps / except these apps / never).
+internal final class EscapeKeyAIModule: AIModule {
+	let id = "escapeKey"
+	var name: String { return "ai-module.escape-key.name".localized }
+	var summary: String { return "ai-module.escape-key.desc".localized }
+	var icon: NSImage? { return symbol("escape") }
+	func makeSettingsViewController() -> NSViewController? {
+		return EscapeKeySettingsViewController()
+	}
+}
+
+/// The "Dock" button that leaves an AI bar and goes back to the main Dock bar.
+internal final class DockButtonAIModule: AIModule {
+	let id = "dockButton"
+	var name: String { return "ai-module.dock-button.name".localized }
+	var summary: String { return "ai-module.dock-button.desc".localized }
+	var icon: NSImage? { return symbol("dock.rectangle") }
+}
+
 internal final class AntigravityAIModule: AIModule {
 	let id = "antigravity"
 	var name: String { return "ai-module.antigravity.name".localized }

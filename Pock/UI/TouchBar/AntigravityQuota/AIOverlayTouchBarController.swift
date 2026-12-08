@@ -93,6 +93,9 @@ internal class AIOverlayTouchBarController: PKTouchBarController {
 	var onRequestBackToDock: (() -> Void)?
 
 	private var escapeKey: EscapeKeyItem?
+	private var dockButton: NSButton?
+	private var dockContainer: NSView?
+	private var dockWidth: NSLayoutConstraint?
 
 	override func didLoad() {
 		super.didLoad()
@@ -100,6 +103,13 @@ internal class AIOverlayTouchBarController: PKTouchBarController {
 			self,
 			selector: #selector(escapeKeySettingsDidChange),
 			name: .didChangeEscapeKeySettings,
+			object: nil
+		)
+		// The esc / Dock components can be switched on and off in the widgets manager.
+		NotificationCenter.default.addObserver(
+			self,
+			selector: #selector(escapeKeySettingsDidChange),
+			name: .didChangeAIModuleSettings,
 			object: nil
 		)
 	}
@@ -159,15 +169,48 @@ internal class AIOverlayTouchBarController: PKTouchBarController {
 
 	func makeBackToDockItem(_ identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem {
 		let item = NSCustomTouchBarItem(identifier: identifier)
+		item.customizationLabel = "Dock"
+		let container = NSView(frame: .zero)
+		container.translatesAutoresizingMaskIntoConstraints = false
+		container.heightAnchor.constraint(equalToConstant: 30).isActive = true
+		let width = container.widthAnchor.constraint(equalToConstant: 52)
+		width.isActive = true
 		let button = NSButton(title: "Dock", target: self, action: #selector(didTapBackToDock))
 		button.bezelColor = NSColor(white: 0.26, alpha: 1.0)
-		button.widthAnchor.constraint(equalToConstant: 52).isActive = true
-		item.view = button
+		button.translatesAutoresizingMaskIntoConstraints = false
+		dockButton = button
+		dockContainer = container
+		dockWidth = width
+		item.view = container
+		updateDockButtonAppearance()
 		return item
+	}
+
+	/// Shows or hides the Dock button according to the "Dock" component switch.
+	func updateDockButtonAppearance() {
+		guard let button = dockButton, let container = dockContainer else { return }
+		if AIModuleRegistry.shared.dockButton.isEnabled {
+			if button.superview !== container {
+				container.addSubview(button)
+				NSLayoutConstraint.activate([
+					button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+					button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+					button.topAnchor.constraint(equalTo: container.topAnchor),
+					button.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+				])
+			}
+			dockWidth?.constant = 52
+		} else {
+			button.removeFromSuperview()
+			dockWidth?.constant = 0
+		}
+		container.needsLayout = true
+		container.superview?.needsLayout = true
 	}
 
 	func updateEscapeKeyAppearance() {
 		escapeKey?.update(for: activeBundleIdentifier)
+		updateDockButtonAppearance()
 	}
 
 	@objc func escapeKeySettingsDidChange() {

@@ -33,6 +33,10 @@
 "menu.ai-tools" = "AI Tools";
 "menu.ai-tools.antigravity-countdown" = "Show Reset Countdown";
 "menu.ai-tools.manage" = "Manage AI Widgets…";
+"ai-module.escape-key.name" = "esc Key";
+"ai-module.escape-key.desc" = "The esc key on the left of the Touch Bar. Off hides it on every bar; when on, it can be limited to chosen apps such as a terminal or editor";
+"ai-module.dock-button.name" = "Dock Button";
+"ai-module.dock-button.desc" = "The \"Dock\" button on the left of the AI bars that goes back to the Dock bar. Turn it off if you switch with a shortcut";
 "ai-module.antigravity.name" = "Antigravity Quota Panel";
 "ai-module.antigravity.desc" = "Shows context, model speed, today's usage and 5h/7d quota while Antigravity is in front";
 "ai-module.claude-desktop.name" = "Claude Desktop Panel";

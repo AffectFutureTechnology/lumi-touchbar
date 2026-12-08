@@ -58,16 +58,18 @@ internal final class AIModuleRegistry {
 
 	static let shared = AIModuleRegistry()
 
+	let escapeKey = EscapeKeyAIModule()
+	let dockButton = DockButtonAIModule()
 	let antigravity = AntigravityAIModule()
 	let claudeDesktop = ClaudeDesktopAIModule()
 	let quickBar = AIQuickBarAIModule()
 	let completionMarquee = CompletionMarqueeAIModule()
 
-	/// Order is overlay priority.
+	/// Order is overlay priority (esc / Dock take over no app, they are listed first in the manager).
 	let modules: [AIModule]
 
 	private init() {
-		modules = [antigravity, claudeDesktop, quickBar, completionMarquee]
+		modules = [escapeKey, dockButton, antigravity, claudeDesktop, quickBar, completionMarquee]
 		migrateLegacyPreferences()
 	}
 

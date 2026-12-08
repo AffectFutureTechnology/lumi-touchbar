@@ -31,6 +31,10 @@
 "menu.ai-tools" = "AI 工具";
 "menu.ai-tools.antigravity-countdown" = "显示重置倒计时";
 "menu.ai-tools.manage" = "管理 AI 组件…";
+"ai-module.escape-key.name" = "esc 键";
+"ai-module.escape-key.desc" = "触控条最左侧的 esc 键。关掉后所有触控条都不显示；打开时可以设成只在指定 App（比如终端、编辑器）里显示";
+"ai-module.dock-button.name" = "Dock 按钮";
+"ai-module.dock-button.desc" = "AI 触控条左侧的「Dock」按钮，点一下回到 Dock 栏。习惯用快捷键切换的话可以关掉";
 "ai-module.antigravity.name" = "Antigravity 额度面板";
 "ai-module.antigravity.desc" = "Antigravity 在前台时显示上下文、模型速度、今日用量与 5h/7d 额度";
 "ai-module.claude-desktop.name" = "Claude 桌面端面板";
