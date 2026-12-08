@@ -70,7 +70,7 @@ internal class EmptyTouchBarController: PKTouchBarMouseController {
 		}
 		switch button.tag {
 		case 0:
-			AppController.shared.openPockCustomizationPalette()
+			AppController.shared.openLumiCustomizationPalette()
 		case 1:
 			AppController.shared.reInstallDefaultWidgets()
 		default:

@@ -8,9 +8,9 @@ import ApplicationServices
 import PockKit
 
 private extension NSTouchBarItem.Identifier {
-	static let agEscape = NSTouchBarItem.Identifier("com.pigigaldi.pock.ag.escape")
-	static let agBackToDock = NSTouchBarItem.Identifier("com.pigigaldi.pock.ag.backToDock")
-	static let agQuotaPanel = NSTouchBarItem.Identifier("com.pigigaldi.pock.ag.quotaPanel")
+	static let agEscape = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.ag.escape")
+	static let agBackToDock = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.ag.backToDock")
+	static let agQuotaPanel = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.ag.quotaPanel")
 }
 
 /// Custom rounded progress bar for Touch Bar cards.

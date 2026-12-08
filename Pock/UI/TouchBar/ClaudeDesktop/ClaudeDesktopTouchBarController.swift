@@ -14,9 +14,9 @@ import Cocoa
 import PockKit
 
 private extension NSTouchBarItem.Identifier {
-	static let claudeEscape = NSTouchBarItem.Identifier("com.pigigaldi.pock.claude.escape")
-	static let claudeBackToDock = NSTouchBarItem.Identifier("com.pigigaldi.pock.claude.backToDock")
-	static let claudePanel = NSTouchBarItem.Identifier("com.pigigaldi.pock.claude.panel")
+	static let claudeEscape = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.claude.escape")
+	static let claudeBackToDock = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.claude.backToDock")
+	static let claudePanel = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.claude.panel")
 }
 
 /// Claude Desktop quick-action bar.

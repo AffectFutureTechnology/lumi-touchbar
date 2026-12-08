@@ -186,7 +186,7 @@ public class TouchBarHelper {
 extension NSFunctionRow {
 	
 	@objc static func s_markActiveFunctionRowsAsDimmed(_ dimmed: Bool) {
-		Roger.debug("[Pock]: Swizzled method: `NSFunctionRow.markActiveFunctionRowsAsDimmed` - [dimmed: \(dimmed)]")
+		Roger.debug("[Lumi]: Swizzled method: `NSFunctionRow.markActiveFunctionRowsAsDimmed` - [dimmed: \(dimmed)]")
 		if dimmed {
 			AppController.shared.tearDownTouchBar()
 		} else {
@@ -212,7 +212,7 @@ extension NSFunctionRow {
 	
 	@objc func s_escapeKeyPaddingForCloseButton(_ isForCloseButton: Bool) -> Double {
 		let original = self.s_escapeKeyPaddingForCloseButton(isForCloseButton)
-		Roger.debug("[Pock]: Swizzled method: `_NSFunctionRow.escapeKeyPaddingForCloseButton` - [padding: \(original), isForCloseButton: \(isForCloseButton)]")
+		Roger.debug("[Lumi]: Swizzled method: `_NSFunctionRow.escapeKeyPaddingForCloseButton` - [padding: \(original), isForCloseButton: \(isForCloseButton)]")
 		async {
 			TouchBarHelper.hideCloseButtonIfNeeded()
 		}

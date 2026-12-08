@@ -55,7 +55,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
 				self.unsignedWidgetDisclaimerLabel.isHidden = true
 				handler(nil)
 			} catch {
-				NSLog("[QLPockWidget]: Invalid widget: %@. Try getting information directly from `Info.plist`", error.localizedDescription)
+				NSLog("[QLLumiWidget]: Invalid widget: %@. Try getting information directly from `Info.plist`", error.localizedDescription)
 				let plistPath = url.appendingPathComponent("Contents", isDirectory: true).appendingPathComponent("Info.plist")
 				if let bundle = NSDictionary(contentsOfFile: plistPath.path),
 				   let bundleIdentifier: String = bundle[.bundleIdentifier],

@@ -1,5 +1,5 @@
 //
-//  PockTouchBarController.swift
+//  LumiTouchBarController.swift
 //  Pock
 //
 //  Created by Pierluigi Galdi on 10/03/21.
@@ -11,15 +11,15 @@ import PockKit
 
 /// Customization identifier
 extension NSTouchBar.CustomizationIdentifier {
-	static let pockTouchBarController = "PockTouchBarController"
+	static let lumiTouchBarController = "LumiTouchBarController"
 }
 
 extension NSTouchBarItem.Identifier {
-	static let pockEscape = NSTouchBarItem.Identifier("com.pigigaldi.pock.escape")
+	static let lumiEscape = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.escape")
 }
 
 /// Pock (main Touch Bar controller)
-internal class PockTouchBarController: PKTouchBarMouseController {
+internal class LumiTouchBarController: PKTouchBarMouseController {
 
 	/// Data
 	private(set) var widgets: [NSTouchBarItem.Identifier: PKWidgetInfo] = [:]
@@ -44,8 +44,8 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	
 	internal var allowedCustomizationIdentifiers: [NSTouchBarItem.Identifier] {
 		var identifiers = Array(widgets.keys) + [.flexibleSpace]
-		if !identifiers.contains(.pockEscape) {
-			identifiers.insert(.pockEscape, at: 0)
+		if !identifiers.contains(.lumiEscape) {
+			identifiers.insert(.lumiEscape, at: 0)
 		}
 		return identifiers
 	}
@@ -70,7 +70,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	override func didLoad() {
 		super.didLoad()
 		registerEscapeObserversIfNeeded()
-		Roger.debug("[PockTouchBarController] Loaded.")
+		Roger.debug("[LumiTouchBarController] Loaded.")
 	}
 	
 	deinit {
@@ -157,7 +157,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	@objc private func escapeKeySettingsDidChange() {
 		ensureEscapeItemInCurrentItemsIfNeeded()
 		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
-		if mode != .never && cachedItems[.pockEscape] == nil {
+		if mode != .never && cachedItems[.lumiEscape] == nil {
 			AppController.shared.reload(shouldFetchLatestVersions: false)
 			return
 		}
@@ -305,10 +305,10 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	/// Ensure custom Esc item is at the far left when ESC mode is not `.never`.
 	private func ensureEscapeItemInCurrentItemsIfNeeded() {
 		let mode: EscapeKeyMode = Preferences[.escapeKeyMode]
-		let configKey = "NSTouchBarConfig: \(NSTouchBar.CustomizationIdentifier.pockTouchBarController)"
+		let configKey = "NSTouchBarConfig: \(NSTouchBar.CustomizationIdentifier.lumiTouchBarController)"
 		var config = (UserDefaults.standard.dictionary(forKey: configKey)) ?? [:]
 		var items = (config["CurrentItems"] as? [String]) ?? []
-		let escapeId = NSTouchBarItem.Identifier.pockEscape.rawValue
+		let escapeId = NSTouchBarItem.Identifier.lumiEscape.rawValue
 		if mode == .never {
 			if items.contains(escapeId) {
 				items.removeAll { $0 == escapeId }
@@ -326,7 +326,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 	override func makeTouchBar() -> NSTouchBar? {
 		let touchBar = NSTouchBar()
 		touchBar.delegate = self
-		touchBar.customizationIdentifier = .pockTouchBarController
+		touchBar.customizationIdentifier = .lumiTouchBarController
 		touchBar.customizationAllowedItemIdentifiers = allowedCustomizationIdentifiers
 		for key in widgets.keys {
 			Roger.info("[\(key.rawValue)] - Allowed for customization")
@@ -340,8 +340,8 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 			Roger.info("[\(identifier.rawValue)][item] - cached")
 			return item
 		}
-		if identifier == .pockEscape {
-			let escape = EscapeKeyItem(identifier: .pockEscape)
+		if identifier == .lumiEscape {
+			let escape = EscapeKeyItem(identifier: .lumiEscape)
 			escape.update(for: lastFrontmostBundleIdentifier)
 			escapeKey = escape
 			cachedItems[identifier] = escape.item

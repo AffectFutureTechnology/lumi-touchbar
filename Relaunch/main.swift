@@ -31,9 +31,9 @@ autoreleasepool {
 		app.removeObserver(listener, forKeyPath: "isTerminated", context: nil)
 		do {
 			try NSWorkspace.shared.launchApplication(at: url, options: .default, configuration: [:])
-			NSLog("[Pock][Relaunch]: Pock relaunched successfully!")
+			NSLog("[Lumi][Relaunch]: Lumi relaunched successfully!")
 		} catch {
-			NSLog("[Pock][Relaunch]: Can't relaunch Pock right now. Reason: \(error.localizedDescription)")
+			NSLog("[Lumi][Relaunch]: Can't relaunch Lumi right now. Reason: \(error.localizedDescription)")
 		}
 	}
 }

@@ -215,7 +215,7 @@ internal final class DockBadgeWatcher {
 	static let shared = DockBadgeWatcher()
 	static let weChatBundleIdentifiers: Set<String> = ["com.tencent.xinWeChat", "com.tencent.WeChat"]
 
-	private let queue = DispatchQueue(label: "com.pigigaldi.pock.dockBadges", qos: .utility)
+	private let queue = DispatchQueue(label: "io.github.affectfuturetechnology.lumi.dockBadges", qos: .utility)
 	private var timer: DispatchSourceTimer?
 	/// Watched bundle id -> last badge count. A missing entry means "not read yet",
 	/// so a badge already showing when watching starts doesn't fire.

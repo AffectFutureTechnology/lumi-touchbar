@@ -10,7 +10,7 @@ import PockKit
 import Zip
 
 // MARK: Error
-internal enum WidgetsInstallerError: PockError {
+internal enum WidgetsInstallerError: LumiError {
 	case invalidBundle(reason: String?)
 	case cantCopy(reason: String?)
 	case cantRemove(reason: String?)
@@ -44,7 +44,7 @@ internal final class WidgetsInstaller: NSDocument {
 		case removed(widget: PKWidgetInfo)
 		case installed(widget: PKWidgetInfo)
 		case updated(widget: PKWidgetInfo)
-		case error(_ error: PockError)
+		case error(_ error: LumiError)
 		
 		case installDefault
 		case installingDefault(_ progress: DefaultWidgetsInstallProgress)
@@ -108,7 +108,7 @@ internal final class WidgetsInstaller: NSDocument {
 	
 	// MARK: Install local widget
 	
-	internal func installWidget(_ widget: PKWidgetInfo, removeSource: Bool = false, _ completion: (PKWidgetInfo?, PockError?) -> Void) {
+	internal func installWidget(_ widget: PKWidgetInfo, removeSource: Bool = false, _ completion: (PKWidgetInfo?, LumiError?) -> Void) {
 		do {
 			let fromLocation = URL(fileURLWithPath: widget.path.path)
 			let toLocation = kWidgetsPathURL.appendingPathComponent(widget.path.lastPathComponent)
@@ -129,7 +129,7 @@ internal final class WidgetsInstaller: NSDocument {
 	
 	// MARK: Uninstall local widget
 	
-	internal func uninstallWidget(_ widget: PKWidgetInfo, _ completion: (PockError?) -> Void) {
+	internal func uninstallWidget(_ widget: PKWidgetInfo, _ completion: (LumiError?) -> Void) {
 		do {
 			try manager.removeItem(at: URL(fileURLWithPath: widget.path.path))
 			completion(nil)
@@ -141,7 +141,7 @@ internal final class WidgetsInstaller: NSDocument {
 	
 	// MARK: Update local widget
 	
-	internal func updateWidget(_ widget: PKWidgetInfo, version: Version, progress: @escaping (Double) -> Void, completion: @escaping (PKWidgetInfo?, PockError?) -> Void) {
+	internal func updateWidget(_ widget: PKWidgetInfo, version: Version, progress: @escaping (Double) -> Void, completion: @escaping (PKWidgetInfo?, LumiError?) -> Void) {
 		downloadWidget(
 			at: version.link,
 			name: widget.name,
@@ -154,7 +154,7 @@ internal final class WidgetsInstaller: NSDocument {
 		)
 	}
 	
-	internal func downloadWidget(at url: URL, name: String, progress: @escaping (Double) -> Void, completion: @escaping (PKWidgetInfo?, PockError?) -> Void) {
+	internal func downloadWidget(at url: URL, name: String, progress: @escaping (Double) -> Void, completion: @escaping (PKWidgetInfo?, LumiError?) -> Void) {
 		Downloader(
 			url: url,
 			progress: progress,
@@ -177,7 +177,7 @@ internal final class WidgetsInstaller: NSDocument {
 	// MARK: Download default widgets
 	
 	typealias DefaultWidgetsInstallProgress = (name: String, progress: Double, processed: Int, total: Int)
-	typealias DefaultWidgetsInstallCompletion = [String: PockError?]
+	typealias DefaultWidgetsInstallCompletion = [String: LumiError?]
 	
 	internal func installDefaultWidgets(progress: @escaping (DefaultWidgetsInstallProgress) -> Void, completion: @escaping (DefaultWidgetsInstallCompletion) -> Void) {
 		DefaultWidgetsDownloader().fetchDefaultWidgets { list, error in
@@ -188,7 +188,7 @@ internal final class WidgetsInstaller: NSDocument {
 			let semaphore = DispatchSemaphore(value: 0)
 			let total = list.count
 			var processed: Int = 1
-			var errors: [String: PockError?] = [:]
+			var errors: [String: LumiError?] = [:]
 			for (bundleIdentifier, url) in list.sorted(by: { $0.value.lastPathComponent < $1.value.lastPathComponent }) {
 				guard let nameSubstring = bundleIdentifier.split(separator: ".").last else {
 					processed += 1
@@ -227,7 +227,7 @@ internal final class WidgetsInstaller: NSDocument {
 	
 	// MARK: Extract downloaded widget
 	
-	internal func extractAndInstall(_ widgetName: String, atLocation location: URL, removeSource: Bool, _ completion: (PKWidgetInfo?, PockError?) -> Void) {
+	internal func extractAndInstall(_ widgetName: String, atLocation location: URL, removeSource: Bool, _ completion: (PKWidgetInfo?, LumiError?) -> Void) {
 		let zipFileLocation = location.deletingLastPathComponent().appendingPathComponent(widgetName).appendingPathExtension("zip")
 		defer {
 			clearTemporaryWidgetsFolder()

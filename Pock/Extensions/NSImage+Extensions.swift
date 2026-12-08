@@ -9,7 +9,7 @@ import Foundation
 import AppKit
 
 extension NSImage.Name {
-	static var pockInnerIcon = NSImage.Name("pock-inner-icon")
+	static var lumiInnerIcon = NSImage.Name("pock-inner-icon")
 	static var widgetIcon = NSImage.Name("widget-icon")
 }
 

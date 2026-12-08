@@ -168,7 +168,7 @@ class PreferencesViewController: NSViewController {
 		Preferences[.layoutStyle] = style.rawValue
 		updateLayoutStyleUIElements()
 		async(after: 0.4) {
-			NotificationCenter.default.post(name: .shouldReloadPock, object: nil)
+			NotificationCenter.default.post(name: .shouldReloadLumi, object: nil)
 		}
 	}
 	
@@ -176,7 +176,7 @@ class PreferencesViewController: NSViewController {
 		let presentationMode = PresentationMode.allCases.without(.undefined)[defaultTouchBarPresentationModePopUp.indexOfSelectedItem]
 		if Preferences[.userDefinedPresentationMode] as PresentationMode != presentationMode {
 			Preferences[.userDefinedPresentationMode] = presentationMode.rawValue
-			if AppController.shared.pockTouchBarController?.isVisible == nil || false {
+			if AppController.shared.lumiTouchBarController?.isVisible == nil || false {
 				TouchBarHelper.setPresentationMode(to: presentationMode)
 			}
 		}
@@ -184,7 +184,7 @@ class PreferencesViewController: NSViewController {
 	
 	@IBAction private func didChangePreferencesOption(for button: NSButton) {
 		let key: Preferences.Keys
-		var shouldReloadPock: Bool = true
+		var shouldReloadLumi: Bool = true
 		let newValue = button.state == .on
 		switch button {
 		case allowBlankTouchBarCheckbox:
@@ -192,7 +192,7 @@ class PreferencesViewController: NSViewController {
 		
 		case launchAtLoginCheckbox:
 			key = .launchAtLogin
-			shouldReloadPock = false
+			shouldReloadLumi = false
 		
 		case enableMouseSupportCheckbox:
 			key = .mouseSupportEnabled
@@ -203,15 +203,15 @@ class PreferencesViewController: NSViewController {
 		
 		case checkForUpdatesOnceADayCheckbox:
 			key = .checkForUpdatesOnceADay
-			shouldReloadPock = false
+			shouldReloadLumi = false
 			
 		default:
 			return
 		}
 		Preferences[key] = newValue
-		if shouldReloadPock {
+		if shouldReloadLumi {
 			async {
-				NotificationCenter.default.post(name: .shouldReloadPock, object: nil)
+				NotificationCenter.default.post(name: .shouldReloadLumi, object: nil)
 			}
 		}
 		if button == checkForUpdatesOnceADayCheckbox {

@@ -16,7 +16,7 @@ extension NSNotification.Name {
 
 // MARK: Helpers
 
-private var kApplicationSupportPockFolder: String {
+private var kApplicationSupportFolder: String {
 	let prefix: String
 	if let path = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.path {
 		prefix = path
@@ -25,7 +25,7 @@ private var kApplicationSupportPockFolder: String {
 	}
 	return prefix + "/Lumi"
 }
-internal let kWidgetsPath: String = kApplicationSupportPockFolder + "/Widgets"
+internal let kWidgetsPath: String = kApplicationSupportFolder + "/Widgets"
 internal let kWidgetsPathURL: URL = URL(fileURLWithPath: kWidgetsPath)
 internal let kWidgetsTempPathURL: URL = URL(fileURLWithPath: kWidgetsPath + "/tmp")
 
@@ -61,7 +61,7 @@ internal final class WidgetsLoader {
 
 	/// Create support folders, if needed
 	private func createSupportFoldersIfNeeded() -> Bool {
-		return fileManager.createFolderIfNeeded(at: kApplicationSupportPockFolder) && fileManager.createFolderIfNeeded(at: kWidgetsPath)
+		return fileManager.createFolderIfNeeded(at: kApplicationSupportFolder) && fileManager.createFolderIfNeeded(at: kWidgetsPath)
 	}
 	
 	/// Load installed widgets

@@ -70,7 +70,7 @@ internal class AppController: NSResponder {
 	
 	/// Core
 	private(set) var navigationController: PKTouchBarNavigationController!
-	private(set) var pockTouchBarController: PockTouchBarController!
+	private(set) var lumiTouchBarController: LumiTouchBarController!
 
 	internal var isVisible: Bool {
 		return navigationController?.visibleController?.isVisible == true
@@ -85,15 +85,15 @@ internal class AppController: NSResponder {
         let notificationCenter = DistributedNotificationCenter.default()
         // listen for `screen is locked`
         notificationCenter.publisher(for: .init("com.apple.screenIsLocked")).sink { [weak self] _ in
-            Roger.debug("Screen is locked. Tearing down PockTouchBarController...")
+            Roger.debug("Screen is locked. Tearing down LumiTouchBarController...")
             self?.isLocked = true
             TouchBarHelper.markTouchBarAsDimmed(true)
         }.store(in: &disposeBag)
         // listen for `screen is unlocked`
         notificationCenter.publisher(for: .init("com.apple.screenIsUnlocked")).sink { [weak self] _ in
             self?.isLocked = false
-            if self?.isHiddenByUser == false, self?.pockTouchBarController?.isVisible != true {
-                Roger.debug("Screen is unlocked. Preparing PockTouchBarController...")
+            if self?.isHiddenByUser == false, self?.lumiTouchBarController?.isVisible != true {
+                Roger.debug("Screen is unlocked. Preparing LumiTouchBarController...")
                 TouchBarHelper.markTouchBarAsDimmed(false)
             } else {
                 Roger.debug("Screen is unlocked. Skipping restore (hiddenByUser=\(self?.isHiddenByUser ?? false)).")
@@ -130,20 +130,20 @@ internal class AppController: NSResponder {
 		guard isHiddenByUser == false, isLocked == false else {
 			return
 		}
-		if let controller = pockTouchBarController {
+		if let controller = lumiTouchBarController {
 			if !controller.isVisible {
 				controller.present()
 			}
 			return
 		}
-		pockTouchBarController = PockTouchBarController.load()
-		navigationController = PKTouchBarNavigationController(rootController: pockTouchBarController)
+		lumiTouchBarController = LumiTouchBarController.load()
+		navigationController = PKTouchBarNavigationController(rootController: lumiTouchBarController)
 	}
 
 	/// Dismiss
 	internal func tearDownTouchBar() {
 		navigationController?.dismiss()
-		pockTouchBarController = nil
+		lumiTouchBarController = nil
 		navigationController = nil
 	}
 
@@ -195,7 +195,7 @@ internal class AppController: NSResponder {
 	/// Double-ctrl: in apps with an AI bar it flips between that bar and the Dock bar;
 	/// elsewhere it hides / shows Lumi as before.
 	@objc private func didPressDoubleControl() {
-		if !isHiddenByUser, pockTouchBarController?.toggleAIOverlayFromShortcut() == true {
+		if !isHiddenByUser, lumiTouchBarController?.toggleAIOverlayFromShortcut() == true {
 			return
 		}
 		toggleVisibility()
@@ -208,11 +208,11 @@ internal class AppController: NSResponder {
 			TouchBarHelper.setPresentationMode(to: Preferences[.userDefinedPresentationMode] as PresentationMode)
 		} else {
 			isHiddenByUser = false
-			if pockTouchBarController == nil {
+			if lumiTouchBarController == nil {
 				prepareTouchBar()
 			} else {
 				navigationController?.deminimize()
-				pockTouchBarController?.syncAntigravityQuotaPanel()
+				lumiTouchBarController?.syncAntigravityQuotaPanel()
 			}
 		}
 	}
@@ -227,7 +227,7 @@ internal class AppController: NSResponder {
 	
 	/// Register for internal notifications
 	private func registerForInternalNotifications() {
-		NotificationCenter.default.addObserver(self, selector: #selector(reload), name: .shouldReloadPock, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(reload), name: .shouldReloadLumi, object: nil)
 	}
 
 	/// Register double `ctrl` hotkey
@@ -310,12 +310,12 @@ extension AppController: NSWindowDelegate {
 extension AppController: NSTouchBarDelegate {
 	
 	/// Open customization menu
-	@objc internal func openPockCustomizationPalette() {
-		if pockTouchBarController == nil {
+	@objc internal func openLumiCustomizationPalette() {
+		if lumiTouchBarController == nil {
 			return
 		}
-		pockTouchBarController.dismissAntigravityQuotaPanel()
-		pockTouchBarController.minimize()
+		lumiTouchBarController.dismissAntigravityQuotaPanel()
+		lumiTouchBarController.minimize()
 		NSApp.touchBar = makeTouchBar()
 		addCustomizationObservers()
 		async(after: 0.375) {
@@ -328,18 +328,18 @@ extension AppController: NSTouchBarDelegate {
 	}
 	
 	override func makeTouchBar() -> NSTouchBar? {
-		guard let controller = pockTouchBarController else {
+		guard let controller = lumiTouchBarController else {
 			return nil
 		}
 		let touchBar = NSTouchBar()
 		touchBar.delegate = self
-		touchBar.customizationIdentifier = .pockTouchBarController
+		touchBar.customizationIdentifier = .lumiTouchBarController
 		touchBar.customizationAllowedItemIdentifiers = controller.allowedCustomizationIdentifiers
 		return touchBar
 	}
 	
 	func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
-		guard let item = pockTouchBarController.touchBar?.item(forIdentifier: identifier) else {
+		guard let item = lumiTouchBarController.touchBar?.item(forIdentifier: identifier) else {
 			Roger.error("Can't find `NSTouchBarItem` for given identifier: `\(identifier)`")
 			return nil
 		}
@@ -367,7 +367,7 @@ extension AppController: NSTouchBarDelegate {
 	
 	@objc private func didExitCustomization(_ sender: Any?) {
 		NSApp.touchBar = nil
-		pockTouchBarController.present()
+		lumiTouchBarController.present()
 	}
 	
 }

@@ -8,7 +8,7 @@
 import Foundation
 
 // MARK: Error
-internal enum DownloaderError: PockError {
+internal enum DownloaderError: LumiError {
 	case invalidFileURL
 	case responseError(reason: String?)
 	case downloadError(reason: String?)

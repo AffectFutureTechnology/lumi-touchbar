@@ -19,6 +19,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 	func applicationWillFinishLaunching(_ notification: Notification) {
 		migrateFromLegacyPockIfNeeded()
+		migrateTouchBarLayoutIfNeeded()
+	}
+
+	/// The main bar's customization identifier and its esc item were renamed from Pock to Lumi;
+	/// carry the saved layout (NSTouchBarConfig) over so the user's widget order survives.
+	private func migrateTouchBarLayoutIfNeeded() {
+		let defaults = UserDefaults.standard
+		let oldKey = "NSTouchBarConfig: PockTouchBarController"
+		let newKey = "NSTouchBarConfig: \(NSTouchBar.CustomizationIdentifier.lumiTouchBarController)"
+		guard defaults.object(forKey: newKey) == nil, var config = defaults.dictionary(forKey: oldKey) else { return }
+		let oldEscape = "com.pigigaldi.pock.escape"
+		let newEscape = NSTouchBarItem.Identifier.lumiEscape.rawValue
+		for (key, value) in config {
+			if let items = value as? [String] {
+				config[key] = items.map { $0 == oldEscape ? newEscape : $0 }
+			}
+		}
+		defaults.set(config, forKey: newKey)
 	}
 
 	/// One-time import of settings and widgets from the old shared Pock bundle ID / folder,
@@ -83,7 +101,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Setup main bar menu items
 	private func addMainBarItem() {
 		if let button = mainBarItem.button {
-			let icon = NSImage(named: .pockInnerIcon)
+			let icon = NSImage(named: .lumiInnerIcon)
 			icon?.size = NSSize(width: 18, height: 18)
 			icon?.isTemplate = true
 			button.image = icon
@@ -152,13 +170,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	// MARK: Debug menu
 	#if DEBUG
 	private lazy var _debugMenuItem: NSMenuItem = {
-		let debugMenu = NSMenu(title: "PockDebug")
+		let debugMenu = NSMenu(title: "LumiDebug")
 		debugMenu.addItem(NSMenuHeader.new(title: "Widgets"))
 		debugMenu.addItem(withTitle: "Reload Widgets", action: #selector(reloadWidgets), keyEquivalent: "")
 		debugMenu.addItem(NSMenuHeader.new(title: "General"))
 		debugMenu.addItem(withTitle: "Open On-Board…", action: #selector(openOnBoardController), keyEquivalent: "")
 		debugMenu.addItem(withTitle: "Toggle Touch Bar visibility", action: #selector(toggleTouchBarVisibility), keyEquivalent: "")
-		debugMenu.addItem(withTitle: "Relaunch Pock", action: #selector(relaunch), keyEquivalent: "")
+		debugMenu.addItem(withTitle: "Relaunch Lumi", action: #selector(relaunch), keyEquivalent: "")
 		let debugMenuItem = NSMenuItem(title: "Debug…", action: nil, keyEquivalent: "")
 		debugMenuItem.submenu = debugMenu
 		debugMenuItem.view = NSMenuItemCustomView(item: debugMenuItem)
@@ -339,7 +357,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	@objc private func openCustomizationPalette(_ sender: NSMenuItem) {
 		switch sender.keyEquivalent {
 		case "p":
-			AppController.shared.openPockCustomizationPalette()
+			AppController.shared.openLumiCustomizationPalette()
 		case "c":
 			AppController.shared.openControlStripCustomizationPalette()
 		default:

@@ -194,7 +194,7 @@ private final class AntigravityQuotaMonitor {
 	private let agDirectoryURL: URL
 	private let ledgerFileURL: URL
 
-	private let queue = DispatchQueue(label: "com.pigigaldi.pock.AntigravityQuotaMonitor", qos: .utility)
+	private let queue = DispatchQueue(label: "io.github.affectfuturetechnology.lumi.AntigravityQuotaMonitor", qos: .utility)
 
 	// Main-thread state
 	private var handles: [WeakHandle] = []

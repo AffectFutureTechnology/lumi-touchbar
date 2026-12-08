@@ -7,4 +7,4 @@
 
 import Foundation
 
-internal protocol PockError: CustomStringConvertible {}
+internal protocol LumiError: CustomStringConvertible {}

@@ -8,9 +8,9 @@ import ApplicationServices
 import PockKit
 
 private extension NSTouchBarItem.Identifier {
-	static let aiQuickEscape = NSTouchBarItem.Identifier("com.pigigaldi.pock.aiquick.escape")
-	static let aiQuickBackToDock = NSTouchBarItem.Identifier("com.pigigaldi.pock.aiquick.backToDock")
-	static let aiQuickActions = NSTouchBarItem.Identifier("com.pigigaldi.pock.aiquick.actions")
+	static let aiQuickEscape = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.aiquick.escape")
+	static let aiQuickBackToDock = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.aiquick.backToDock")
+	static let aiQuickActions = NSTouchBarItem.Identifier("io.github.affectfuturetechnology.lumi.aiquick.actions")
 }
 
 internal struct AIAppQuickAction {

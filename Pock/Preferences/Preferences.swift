@@ -8,7 +8,7 @@
 import Foundation
 
 extension NSNotification.Name {
-	static let shouldReloadPock = NSNotification.Name("shouldReloadPock")
+	static let shouldReloadLumi = NSNotification.Name("shouldReloadLumi")
 	static let shouldEnableAutomaticUpdates = NSNotification.Name("shouldEnableAutomaticUpdates")
 	static let didChangeEscapeKeySettings = NSNotification.Name("didChangeEscapeKeySettings")
 }
@@ -107,7 +107,7 @@ internal struct Preferences {
                 case .allowBlankTouchBar:
                     return false as! T
                 case .launchAtLogin:
-                    fatalError("[Pock][Internal-Error][Preferences.launchAtLogin]: Execution should not reach this point.")
+                    fatalError("[Lumi][Internal-Error][Preferences.launchAtLogin]: Execution should not reach this point.")
                 case .layoutStyle:
                     return LayoutStyle.withControlStrip as! T
                 case .mouseSupportEnabled:

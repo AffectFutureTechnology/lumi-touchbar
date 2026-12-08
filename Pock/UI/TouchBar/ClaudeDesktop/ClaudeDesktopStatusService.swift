@@ -25,8 +25,8 @@ import AppKit
 import ApplicationServices
 
 internal extension Notification.Name {
-	static let claudeDesktopStatusDidUpdate = Notification.Name("com.pigigaldi.pock.claudeDesktopStatusDidUpdate")
-	static let claudeDesktopReplyDidFinish = Notification.Name("com.pigigaldi.pock.claudeDesktopReplyDidFinish")
+	static let claudeDesktopStatusDidUpdate = Notification.Name("io.github.affectfuturetechnology.lumi.claudeDesktopStatusDidUpdate")
+	static let claudeDesktopReplyDidFinish = Notification.Name("io.github.affectfuturetechnology.lumi.claudeDesktopReplyDidFinish")
 }
 
 internal enum ClaudeReplyPhase: Equatable {
@@ -70,7 +70,7 @@ internal final class ClaudeDesktopStatusService {
 
 	private var snapshot = ClaudeDesktopSnapshot()
 
-	private let queue = DispatchQueue(label: "com.pigigaldi.pock.claudeDesktopStatus", qos: .utility)
+	private let queue = DispatchQueue(label: "io.github.affectfuturetechnology.lumi.claudeDesktopStatus", qos: .utility)
 	private var timer: DispatchSourceTimer?
 	private var currentInterval: TimeInterval = 0
 	private var isStarted = false

@@ -8,7 +8,7 @@
 import Foundation
 
 // MARK: Error
-internal enum UpdaterError: PockError {
+internal enum UpdaterError: LumiError {
 	case invalidEndpointURL
 	case responseError(reason: String?)
 	case parsingError

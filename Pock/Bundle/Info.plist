@@ -16,7 +16,7 @@
 			<key>CFBundleTypeIconSystemGenerated</key>
 			<integer>0</integer>
 			<key>CFBundleTypeName</key>
-			<string>Pock Widget</string>
+			<string>Lumi Widget</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -40,7 +40,7 @@
 			<key>CFBundleTypeIconSystemGenerated</key>
 			<integer>1</integer>
 			<key>CFBundleTypeName</key>
-			<string>Pock Widget Archive</string>
+			<string>Lumi Widget Archive</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -93,7 +93,7 @@
 				<string>com.apple.package</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Pock Widget</string>
+			<string>Lumi Widget</string>
 			<key>UTTypeIconFile</key>
 			<string>pkwidget-icon</string>
 			<key>UTTypeIcons</key>
@@ -121,7 +121,7 @@
 				<string>public.zip-archive</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Pock Widget Archive</string>
+			<string>Lumi Widget Archive</string>
 			<key>UTTypeIconFile</key>
 			<string></string>
 			<key>UTTypeIcons</key>
