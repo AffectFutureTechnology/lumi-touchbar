@@ -1,0 +1,47 @@
+name: 问题反馈 / Bug report
+description: Lumi 没有按预期工作 / Something in Lumi doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 也请写下你本来期望看到什么 / Also say what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: "1. 打开 Claude 桌面端\n2. 发一条消息\n3. ..."
+  - type: input
+    id: versions
+    attributes:
+      label: 版本 / Versions
+      description: Lumi 版本、macOS 版本、Mac 型号（有没有 Touch Bar）/ Lumi, macOS, Mac model (Touch Bar or not)
+      placeholder: "Lumi 0.10.0 · macOS 26.1 · MacBook Pro 13\" 2020 (Touch Bar)"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及的部分 / Area
+      options:
+        - 完成提醒光带 / Completion glow
+        - Claude 桌面端触控栏 / Claude Desktop bar
+        - Antigravity 面板 / Antigravity panel
+        - ChatGPT / Codex 快捷条 / quick bar
+        - esc 键 / Escape key
+        - 组件 / Widgets
+        - 其他 / Other
+  - type: textarea
+    id: selfcheck
+    attributes:
+      label: Claude 自检结果（如相关）/ Claude self-check output (if relevant)
+      description: 菜单栏 Lumi 图标 → 「检查 Claude 桌面端适配…」/ Menu bar → "Check Claude Desktop Support…"
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图 / Screenshots
+      description: "触控栏截图快捷键 ⇧⌘6 / Touch Bar screenshot: ⇧⌘6"
