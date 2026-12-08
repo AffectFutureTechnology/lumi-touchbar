@@ -1,0 +1,28 @@
+# Unsigned CI build. Release builds are signed locally (scripts/install.sh) because
+# the project has no Developer ID certificate yet, so this only proves the tree compiles.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: pod install
+        run: pod install
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace Lumi.xcworkspace -scheme Lumi -configuration Release \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Zip app
+        run: ditto -c -k --keepParent build/Build/Products/Release/Lumi.app Lumi-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumi-unsigned
+          path: Lumi-unsigned.zip
