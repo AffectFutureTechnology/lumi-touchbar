@@ -39,7 +39,7 @@
 | Antigravity 额度监听 | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
 | Antigravity Touch Bar | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
 | 完成跑马灯叠加层 | `Pock/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸）；支持 `MarqueePalette`（流光渐变 / 分区色带） |
-| 分应用跑马灯与微信提醒 | `Pock/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿（只读 Dock `AXStatusLabel` 未读数，默认关闭）+ 按应用配置（应用配色/彩虹/自定义颜色）与预览 |
+| 分应用跑马灯与微信提醒 | `Pock/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿（只读 Dock `AXStatusLabel` 未读数，默认关闭）+ 按应用配置（应用配色/彩虹/自定义颜色）与预览；「添加应用」可加入任意 App（Dock 角标数增加时按自定颜色提醒，`DockBadgeWatcher` 统一监听） |
 | ChatGPT 快捷条 | `Pock/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
 | Claude 桌面端快捷条 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时：`[ESC] [Dock] [停止(仅生成中)] [新对话 ⌘N] [搜索 ⌘K] [模型·当前模型名] [侧边栏] [设置 ⌘,]`（2026-12-04 按用户要求去掉状态/额度/Code/上下文卡片） |
 | Claude 桌面端状态 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中；模型按钮是 AXPopUpButton，中文标签「模型：Opus 5.5 中等」；回复结束触发彩虹跑马灯 |

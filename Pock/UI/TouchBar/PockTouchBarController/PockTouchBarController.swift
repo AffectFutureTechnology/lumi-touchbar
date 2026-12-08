@@ -121,7 +121,7 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 
 	/// The completion watcher only runs while the marquee is enabled.
 	private func updateCompletionWatcher() {
-		WeChatBadgeWatcher.shared.sync()
+		DockBadgeWatcher.shared.sync()
 		guard AIModuleRegistry.shared.completionMarquee.isEnabled else {
 			completionWatcher?.stop()
 			completionWatcher = nil

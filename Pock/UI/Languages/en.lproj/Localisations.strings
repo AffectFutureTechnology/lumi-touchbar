@@ -51,6 +51,10 @@
 "ai-module.completion-marquee.style.custom" = "Custom Color";
 "ai-module.completion-marquee.wechat" = "Alert on new WeChat messages";
 "ai-module.completion-marquee.wechat-note" = "Reads only the unread badge on WeChat's Dock icon, never message content; requires Accessibility permission";
+"ai-module.completion-marquee.custom-apps" = "Custom Apps";
+"ai-module.completion-marquee.custom-apps-note" = "Add any app: when the unread badge on its Dock icon appears or goes up, the marquee lights in the color you pick. Only the badge number is read, never app content; apps that show no Dock badge will not trigger.";
+"ai-module.completion-marquee.add-app" = "Add App…";
+"ai-module.completion-marquee.remove-app" = "Remove";
 "menu.ai-tools.preview-marquee" = "Preview Marquee";
 // Advanced
 "menu.advanced" = "Advanced";

@@ -2,7 +2,8 @@
 //  MarqueeAlerts.swift
 //  Pock
 //
-//  Per-app colors for the completion marquee, and the WeChat new-message alert.
+//  Per-app colors for the completion marquee, the WeChat new-message alert, and
+//  apps the user adds with "+" (alert when their Dock badge count goes up).
 //
 //    Claude Desktop reply finished  -> Claude orange
 //    Antigravity session finished   -> Google blue / red / yellow / green
@@ -136,76 +137,162 @@ internal enum MarqueeAlerts {
 	}
 }
 
-/// Watches the unread badge on WeChat's Dock icon through the Accessibility API
-/// (the Dock's `AXStatusLabel`), and fires the green marquee when the count goes up.
-internal final class WeChatBadgeWatcher {
+/// An app the user added with "+": alerts when the unread badge on its Dock icon goes up.
+internal struct MarqueeCustomApp: Equatable {
+	var bundleIdentifier: String
+	var name: String
+	var path: String
+	var colorHex: String
+	var enabled: Bool
 
-	static let shared = WeChatBadgeWatcher()
-	static let bundleIdentifiers: Set<String> = ["com.tencent.xinWeChat", "com.tencent.WeChat"]
+	var color: NSColor { return rgb(UInt32(colorHex, radix: 16) ?? 0x0A84FF) }
+	var palette: MarqueePalette { return .single(color) }
 
-	private let queue = DispatchQueue(label: "com.pigigaldi.pock.wechatBadge", qos: .utility)
+	fileprivate var dictionary: [String: Any] {
+		return ["bundleIdentifier": bundleIdentifier, "name": name, "path": path, "color": colorHex, "enabled": enabled]
+	}
+
+	fileprivate init?(dictionary: [String: Any]) {
+		guard let id = dictionary["bundleIdentifier"] as? String, !id.isEmpty else { return nil }
+		bundleIdentifier = id
+		name = dictionary["name"] as? String ?? id
+		path = dictionary["path"] as? String ?? ""
+		colorHex = dictionary["color"] as? String ?? "0A84FF"
+		enabled = dictionary["enabled"] as? Bool ?? true
+	}
+
+	init(bundleIdentifier: String, name: String, path: String, colorHex: String) {
+		self.bundleIdentifier = bundleIdentifier
+		self.name = name
+		self.path = path
+		self.colorHex = colorHex
+		self.enabled = true
+	}
+}
+
+internal func marqueeHex(_ color: NSColor) -> String? {
+	guard let c = color.usingColorSpace(.sRGB) else { return nil }
+	return String(format: "%02X%02X%02X", Int(round(c.redComponent * 255)), Int(round(c.greenComponent * 255)), Int(round(c.blueComponent * 255)))
+}
+
+internal extension MarqueeAlerts {
+
+	private static var customAppsKey: String { return AIModuleRegistry.shared.completionMarquee.defaultsKey("customApps") }
+
+	static var customApps: [MarqueeCustomApp] {
+		get {
+			let raw = UserDefaults.standard.array(forKey: customAppsKey) as? [[String: Any]] ?? []
+			return raw.compactMap(MarqueeCustomApp.init(dictionary:))
+		}
+		set {
+			UserDefaults.standard.set(newValue.map { $0.dictionary }, forKey: customAppsKey)
+			DockBadgeWatcher.shared.sync()
+		}
+	}
+
+	static func previewCustom(_ app: MarqueeCustomApp) {
+		cancelPreviewSequence()
+		RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: app.palette)
+	}
+
+	static func fireCustom(bundleIdentifier: String) {
+		DispatchQueue.main.async {
+			guard AIModuleRegistry.shared.completionMarquee.isEnabled,
+				  let app = customApps.first(where: { $0.bundleIdentifier == bundleIdentifier && $0.enabled }),
+				  !AppController.shared.isLocked,
+				  !AppController.shared.isHiddenByUser else { return }
+			cancelPreviewSequence()
+			RainbowMarqueeEdgeOverlay.shared.trigger(duration: 6.0, palette: app.palette)
+		}
+	}
+}
+
+/// Watches the unread badges on Dock icons through the Accessibility API (the Dock's
+/// `AXStatusLabel`) for WeChat and the apps added with "+", and fires that app's marquee
+/// when its count goes up. Only the badge text is read, never the app's content.
+internal final class DockBadgeWatcher {
+
+	static let shared = DockBadgeWatcher()
+	static let weChatBundleIdentifiers: Set<String> = ["com.tencent.xinWeChat", "com.tencent.WeChat"]
+
+	private let queue = DispatchQueue(label: "com.pigigaldi.pock.dockBadges", qos: .utility)
 	private var timer: DispatchSourceTimer?
-	/// nil until the first read, so an existing badge at start-up doesn't fire.
-	private var lastCount: Int?
+	/// Watched bundle id -> last badge count. A missing entry means "not read yet",
+	/// so a badge already showing when watching starts doesn't fire.
+	private var lastCounts: [String: Int] = [:]
+	private var watched: Set<String> = []
 
 	private init() {}
 
-	/// Starts or stops polling to match the settings.
+	/// Starts, updates or stops polling to match the settings.
 	func sync() {
-		let wanted = AIModuleRegistry.shared.completionMarquee.isEnabled && MarqueeAlerts.isSourceEnabled(.wechat)
+		var ids = Set<String>()
+		if AIModuleRegistry.shared.completionMarquee.isEnabled {
+			if MarqueeAlerts.isSourceEnabled(.wechat) { ids.formUnion(Self.weChatBundleIdentifiers) }
+			ids.formUnion(MarqueeAlerts.customApps.filter { $0.enabled }.map { $0.bundleIdentifier })
+		}
 		queue.async { [weak self] in
 			guard let self = self else { return }
-			if wanted, self.timer == nil {
-				self.lastCount = nil
+			self.watched = ids
+			self.lastCounts = self.lastCounts.filter { ids.contains($0.key) }
+			if !ids.isEmpty, self.timer == nil {
 				let timer = DispatchSource.makeTimerSource(queue: self.queue)
 				timer.schedule(deadline: .now(), repeating: .seconds(2), leeway: .milliseconds(500))
 				timer.setEventHandler { [weak self] in self?.poll() }
 				timer.resume()
 				self.timer = timer
-			} else if !wanted, let timer = self.timer {
+			} else if ids.isEmpty, let timer = self.timer {
 				timer.cancel()
 				self.timer = nil
-				self.lastCount = nil
+				self.lastCounts = [:]
 			}
 		}
 	}
 
 	private func poll() {
-		let running = NSWorkspace.shared.runningApplications.contains {
-			$0.bundleIdentifier.map(Self.bundleIdentifiers.contains) ?? false
-		}
-		guard running else { lastCount = 0; return }
-		guard let count = readBadgeCount() else { return }
-		defer { lastCount = count }
-		guard let previous = lastCount, count > previous else { return }
-		MarqueeAlerts.fire(.wechat)
-	}
-
-	/// 0 when WeChat's Dock icon has no badge, nil when the Dock can't be read.
-	private func readBadgeCount() -> Int? {
-		guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return nil }
-		let dockElement = AXUIElementCreateApplication(dock.processIdentifier)
-		for list in children(of: dockElement) where string(list, kAXRoleAttribute) == (kAXListRole as String) {
-			for item in children(of: list) where string(item, kAXSubroleAttribute) == "AXApplicationDockItem" {
-				guard isWeChat(item) else { continue }
-				guard let label = string(item, "AXStatusLabel"), !label.isEmpty else { return 0 }
-				let digits = label.filter { $0.isNumber }
-				// "•" or "99+" style labels: count as at least one / the shown number.
-				return Int(digits) ?? 1
+		guard !watched.isEmpty, let counts = readBadgeCounts() else { return }
+		for id in watched {
+			// Not in the Dock (not running / not kept) counts as no badge.
+			let count = counts[id] ?? 0
+			defer { lastCounts[id] = count }
+			guard let previous = lastCounts[id], count > previous else { continue }
+			if Self.weChatBundleIdentifiers.contains(id) {
+				MarqueeAlerts.fire(.wechat)
+			} else {
+				MarqueeAlerts.fireCustom(bundleIdentifier: id)
 			}
 		}
-		return nil
 	}
 
-	private func isWeChat(_ item: AXUIElement) -> Bool {
+	/// Badge count per watched bundle id found in the Dock; nil when the Dock can't be read.
+	private func readBadgeCounts() -> [String: Int]? {
+		guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return nil }
+		let dockElement = AXUIElementCreateApplication(dock.processIdentifier)
+		var result: [String: Int] = [:]
+		var sawList = false
+		for list in children(of: dockElement) where string(list, kAXRoleAttribute) == (kAXListRole as String) {
+			sawList = true
+			for item in children(of: list) where string(item, kAXSubroleAttribute) == "AXApplicationDockItem" {
+				guard let id = bundleIdentifier(of: item), watched.contains(id) else { continue }
+				guard let label = string(item, "AXStatusLabel"), !label.isEmpty else { result[id] = 0; continue }
+				let digits = label.filter { $0.isNumber }
+				// "•" or "99+" style labels: count as at least one / the shown number.
+				result[id] = Int(digits) ?? 1
+			}
+		}
+		return sawList ? result : nil
+	}
+
+	private func bundleIdentifier(of item: AXUIElement) -> String? {
 		var value: CFTypeRef?
 		if AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &value) == .success,
-		   let url = value as? URL ?? (value as? NSURL).map({ $0 as URL }) {
-			if let bundle = Bundle(url: url)?.bundleIdentifier, Self.bundleIdentifiers.contains(bundle) { return true }
-			if url.lastPathComponent == "WeChat.app" { return true }
+		   let url = value as? URL ?? (value as? NSURL).map({ $0 as URL }),
+		   let id = Bundle(url: url)?.bundleIdentifier {
+			return id
 		}
 		let title = string(item, kAXTitleAttribute)
-		return title == "微信" || title == "WeChat"
+		if title == "微信" || title == "WeChat" { return "com.tencent.xinWeChat" }
+		return nil
 	}
 
 	private func children(of element: AXUIElement) -> [AXUIElement] {
@@ -221,12 +308,13 @@ internal final class WeChatBadgeWatcher {
 	}
 }
 
-/// Settings of the marquee module: one row per app (style + custom color + preview),
-/// plus the WeChat on/off switch.
+/// Settings of the marquee module: one row per built-in app (style + custom color + preview),
+/// the WeChat on/off switch, and the apps the user adds with "+".
 internal final class MarqueeAlertsSettingsViewController: NSViewController {
 
 	private var stylePopups: [MarqueeAlertSource: NSPopUpButton] = [:]
 	private var colorWells: [MarqueeAlertSource: NSColorWell] = [:]
+	private let customGrid = NSGridView(numberOfColumns: 5, rows: 0)
 
 	override func loadView() {
 		let stack = NSStackView()
@@ -274,8 +362,110 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		note.preferredMaxLayoutWidth = 420
 		stack.addArrangedSubview(note)
 
+		stack.setCustomSpacing(18, after: note)
+		let customHeader = NSTextField(labelWithString: "ai-module.completion-marquee.custom-apps".localized)
+		customHeader.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+		stack.addArrangedSubview(customHeader)
+		let customNote = NSTextField(wrappingLabelWithString: "ai-module.completion-marquee.custom-apps-note".localized)
+		customNote.textColor = .secondaryLabelColor
+		customNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+		customNote.preferredMaxLayoutWidth = 420
+		stack.addArrangedSubview(customNote)
+		customGrid.rowSpacing = 8
+		customGrid.columnSpacing = 10
+		stack.addArrangedSubview(customGrid)
+		let add = NSButton(title: "ai-module.completion-marquee.add-app".localized, target: self, action: #selector(didTapAddApp))
+		if #available(macOS 11.0, *), let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil) {
+			add.image = plus
+			add.imagePosition = .imageLeading
+		}
+		stack.addArrangedSubview(add)
+
 		view = stack
 		updateWells()
+		reloadCustomApps()
+	}
+
+	// MARK: Apps added with "+"
+
+	private func reloadCustomApps() {
+		while customGrid.numberOfRows > 0 { customGrid.removeRow(at: 0) }
+		for (index, app) in MarqueeAlerts.customApps.enumerated() {
+			let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: app.path))
+			icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+			icon.heightAnchor.constraint(equalToConstant: 20).isActive = true
+			let toggle = NSButton(checkboxWithTitle: app.name, target: self, action: #selector(didToggleCustomApp(_:)))
+			toggle.state = app.enabled ? .on : .off
+			toggle.tag = index
+			let well = NSColorWell(frame: NSRect(x: 0, y: 0, width: 44, height: 24))
+			well.color = app.color
+			well.target = self
+			well.action = #selector(didChangeCustomColor(_:))
+			well.tag = index
+			well.widthAnchor.constraint(equalToConstant: 44).isActive = true
+			well.heightAnchor.constraint(equalToConstant: 24).isActive = true
+			let preview = NSButton(title: "menu.ai-tools.preview-marquee".localized, target: self, action: #selector(didTapCustomPreview(_:)))
+			preview.tag = index
+			let remove = NSButton(title: "", target: self, action: #selector(didTapRemoveApp(_:)))
+			if #available(macOS 11.0, *), let minus = NSImage(systemSymbolName: "minus", accessibilityDescription: "ai-module.completion-marquee.remove-app".localized) {
+				remove.image = minus
+			} else {
+				remove.title = "-"
+			}
+			remove.toolTip = "ai-module.completion-marquee.remove-app".localized
+			remove.tag = index
+			customGrid.addRow(with: [icon, toggle, well, preview, remove])
+		}
+	}
+
+	private func updateCustomApp(at index: Int, _ change: (inout MarqueeCustomApp) -> Void) {
+		var apps = MarqueeAlerts.customApps
+		guard apps.indices.contains(index) else { return }
+		change(&apps[index])
+		MarqueeAlerts.customApps = apps
+	}
+
+	@objc private func didTapAddApp() {
+		let panel = NSOpenPanel()
+		panel.title = "ai-module.completion-marquee.add-app".localized
+		panel.allowedFileTypes = ["app"]
+		panel.allowsMultipleSelection = true
+		panel.canChooseDirectories = false
+		panel.directoryURL = URL(fileURLWithPath: "/Applications")
+		guard panel.runModal() == .OK else { return }
+		var apps = MarqueeAlerts.customApps
+		let builtIn = DockBadgeWatcher.weChatBundleIdentifiers
+		for url in panel.urls {
+			guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
+				  !builtIn.contains(id), !apps.contains(where: { $0.bundleIdentifier == id }) else { continue }
+			let name = (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
+			apps.append(MarqueeCustomApp(bundleIdentifier: id, name: name, path: url.path, colorHex: "0A84FF"))
+		}
+		MarqueeAlerts.customApps = apps
+		reloadCustomApps()
+	}
+
+	@objc private func didTapRemoveApp(_ sender: NSButton) {
+		var apps = MarqueeAlerts.customApps
+		guard apps.indices.contains(sender.tag) else { return }
+		apps.remove(at: sender.tag)
+		MarqueeAlerts.customApps = apps
+		reloadCustomApps()
+	}
+
+	@objc private func didToggleCustomApp(_ sender: NSButton) {
+		updateCustomApp(at: sender.tag) { $0.enabled = sender.state == .on }
+	}
+
+	@objc private func didChangeCustomColor(_ sender: NSColorWell) {
+		guard let hex = marqueeHex(sender.color) else { return }
+		updateCustomApp(at: sender.tag) { $0.colorHex = hex }
+	}
+
+	@objc private func didTapCustomPreview(_ sender: NSButton) {
+		let apps = MarqueeAlerts.customApps
+		guard apps.indices.contains(sender.tag) else { return }
+		MarqueeAlerts.previewCustom(apps[sender.tag])
 	}
 
 	private func source(of sender: NSView) -> MarqueeAlertSource? {

@@ -49,6 +49,10 @@
 "ai-module.completion-marquee.style.custom" = "自定义颜色";
 "ai-module.completion-marquee.wechat" = "微信有新消息时提醒";
 "ai-module.completion-marquee.wechat-note" = "只读取 Dock 图标上的未读数字，不读取消息内容；需要辅助功能权限";
+"ai-module.completion-marquee.custom-apps" = "自定义应用";
+"ai-module.completion-marquee.custom-apps-note" = "点「添加应用」可加入任意应用：它的 Dock 图标出现或增加未读角标时，亮起你设定的颜色。只读取角标数字，不读取应用内容；不显示 Dock 角标的应用不会触发。";
+"ai-module.completion-marquee.add-app" = "添加应用…";
+"ai-module.completion-marquee.remove-app" = "移除";
 "menu.ai-tools.preview-marquee" = "预览跑马灯效果";
 // Advanced
 "menu.advanced" = "高级";
