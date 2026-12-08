@@ -27,6 +27,8 @@ import ApplicationServices
 internal extension Notification.Name {
 	static let claudeDesktopStatusDidUpdate = Notification.Name("io.github.affectfuturetechnology.lumi.claudeDesktopStatusDidUpdate")
 	static let claudeDesktopReplyDidFinish = Notification.Name("io.github.affectfuturetechnology.lumi.claudeDesktopReplyDidFinish")
+	/// `adapterLooksBroken` flipped (posted on main).
+	static let claudeDesktopAdapterHealthDidChange = Notification.Name("io.github.affectfuturetechnology.lumi.claudeDesktopAdapterHealthDidChange")
 }
 
 internal enum ClaudeReplyPhase: Equatable {
@@ -82,6 +84,14 @@ internal final class ClaudeDesktopStatusService {
 	private var actionElements: [ClaudeDesktopAction: AXUIElement] = [:]
 	private var generatingSince: Date?
 	private var missedStopPolls = 0
+	/// Frontmost polls in a row that saw buttons but none Lumi knows (Claude probably changed its UI).
+	private var unrecognizedPolls = 0
+	private var lastWindowFound = false
+	private var lastButtonCount = 0
+	private var reportedBroken = false
+
+	/// True after ~15 s of Claude in front with buttons on screen but none recognized. Read on main.
+	private(set) var adapterLooksBroken = false
 
 	private let maxVisitedNodes = 9000
 
@@ -196,6 +206,8 @@ internal final class ClaudeDesktopStatusService {
 
 		guard let window = Self.element(appElement, kAXFocusedWindowAttribute)
 				?? Self.elements(appElement, kAXWindowsAttribute).first else {
+			lastWindowFound = false
+			lastButtonCount = 0
 			actionElements = [:]
 			publish { $0.phase = .unavailable; Self.clearButtons(&$0) }
 			return
@@ -203,6 +215,9 @@ internal final class ClaudeDesktopStatusService {
 
 		let scan = scanWindow(window)
 		actionElements = scan.actions
+		lastWindowFound = true
+		lastButtonCount = scan.buttonCount
+		trackAdapterHealth(scan)
 		let now = Date()
 
 		var phase: ClaudeReplyPhase = .idle
@@ -234,6 +249,47 @@ internal final class ClaudeDesktopStatusService {
 			$0.canCopy = scan.actions[.copyLastReply] != nil
 			$0.canPickModel = scan.actions[.pickModel] != nil
 			$0.canDictate = scan.actions[.dictate] != nil
+		}
+	}
+
+	private func trackAdapterHealth(_ scan: ScanResult) {
+		let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.bundleIdentifier
+		if scan.modelName != nil || !scan.actions.isEmpty {
+			unrecognizedPolls = 0
+		} else if frontmost && scan.buttonCount >= 5 {
+			unrecognizedPolls += 1
+		}
+		let broken = unrecognizedPolls >= 20
+		guard broken != reportedBroken else { return }
+		reportedBroken = broken
+		DispatchQueue.main.async {
+			self.adapterLooksBroken = broken
+			NotificationCenter.default.post(name: .claudeDesktopAdapterHealthDidChange, object: nil)
+		}
+	}
+
+	/// Polls once now and says, line by line, what Lumi can and can't see in Claude Desktop.
+	func selfCheckReport() -> String {
+		return queue.sync {
+			poll()
+			let s = snapshot
+			func line(_ ok: Bool, _ key: String, _ detail: String = "") -> String {
+				return (ok ? "✅ " : "❌ ") + key.localized + (detail.isEmpty ? "" : "：\(detail)")
+			}
+			var lines: [String] = []
+			let running = s.phase != .notRunning
+			lines.append(line(AXIsProcessTrusted(), "claude-self-check.accessibility"))
+			lines.append(line(running, "claude-self-check.running"))
+			guard running, AXIsProcessTrusted() else { return lines.joined(separator: "\n") }
+			lines.append(line(lastWindowFound, "claude-self-check.window"))
+			lines.append(line(lastButtonCount > 0, "claude-self-check.buttons", "\(lastButtonCount)"))
+			lines.append(line(s.modelName != nil, "claude-self-check.model", s.modelName ?? "—"))
+			lines.append(line(s.canStop || s.canRetry || s.canCopy || s.canDictate, "claude-self-check.actions",
+							  [s.canStop ? "Stop" : nil, s.canRetry ? "Retry" : nil, s.canCopy ? "Copy" : nil, s.canDictate ? "Dictate" : nil]
+								.compactMap { $0 }.joined(separator: " · ")))
+			lines.append("")
+			lines.append("claude-self-check.note".localized)
+			return lines.joined(separator: "\n")
 		}
 	}
 
@@ -278,6 +334,7 @@ internal final class ClaudeDesktopStatusService {
 		var foundStop = false
 		var foundThinking = false
 		var sawAnyButton = false
+		var buttonCount = 0
 		var modelName: String?
 		var actions: [ClaudeDesktopAction: AXUIElement] = [:]
 	}
@@ -292,6 +349,7 @@ internal final class ClaudeDesktopStatusService {
 			let role = Self.string(element, kAXRoleAttribute) ?? ""
 			if role == kAXButtonRole as String || role == kAXPopUpButtonRole as String || role == kAXMenuButtonRole as String {
 				result.sawAnyButton = true
+				result.buttonCount += 1
 				classifyButton(element, into: &result)
 			} else if role == kAXStaticTextRole as String || role == "AXHeading" || role == kAXGroupRole as String {
 				if !result.foundThinking, let text = Self.label(of: element), Self.isThinkingLabel(text) {
