@@ -1,6 +1,6 @@
-# DRAFT, not published. Needs a GitHub release with a DMG and its sha256.
-# Without a Developer ID signature + notarization, Gatekeeper blocks the app on other Macs,
-# and Homebrew is deprecating casks that fail Gatekeeper checks, so this stays a draft until then.
+# DRAFT, not published. The project has decided against a paid Developer ID (2026-12-08),
+# so the app is not notarized and Gatekeeper blocks it on other Macs. Homebrew is deprecating
+# casks that fail Gatekeeper checks, so this stays a draft; users build from source (CONTRIBUTING.md).
 cask "lumi" do
   version "0.10.0"
   sha256 :no_check # TODO: real sha256 of the release DMG
