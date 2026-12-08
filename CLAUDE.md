@@ -38,8 +38,8 @@
 | ESC 规则设置界面 | `Lumi/UI/Preferences/Controllers/EscapeKeySettingsViewController.swift` | 原生 GUI：4 种 ESC 策略、运行中 App 选择器、`/Applications` 选择器、宽度调节、辅助功能状态检测 |
 | Antigravity 额度监听 | `Lumi/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
 | Antigravity Touch Bar | `Lumi/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
-| 完成跑马灯叠加层 | `Lumi/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸）；支持 `MarqueePalette`（流光渐变 / 分区色带） |
-| 分应用跑马灯与微信提醒 | `Lumi/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿（只读 Dock `AXStatusLabel` 未读数，默认关闭）+ 按应用配置（应用配色/彩虹/自定义颜色）与预览；「添加应用」可加入任意 App（Dock 角标数增加时按自定颜色提醒，`DockBadgeWatcher` 统一监听） |
+| 完成跑马灯叠加层 | `Lumi/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | Touch Bar 用 30fps `evenOdd` 双段霓虹边框；全屏边缘光带用 GPU 360° 锥形 `CAGradientLayer` + `CAShapeLayer` 遮罩（无接缝、近零 CPU，支持自动/主屏/所有屏幕/关闭） |
+| 分应用跑马灯与微信提醒 | `Lumi/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿 +「添加应用」自动提取 App 图标主色 + 可滚动列表 +「仅应用在后台时提醒」（默认开） |
 | ChatGPT 快捷条 | `Lumi/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
 | Claude 桌面端快捷条 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时：`[ESC] [Dock] [停止(仅生成中)] [新对话 ⌘N] [搜索 ⌘K] [模型·当前模型名] [侧边栏] [设置 ⌘,]`（2026-12-04 按用户要求去掉状态/额度/Code/上下文卡片） |
 | Claude 桌面端状态 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中；模型按钮是 AXPopUpButton，中文标签「模型：Opus 5.5 中等」；回复结束触发彩虹跑马灯 |
@@ -49,7 +49,7 @@
 | Claude 适配自检 | `ClaudeDesktopStatusService.selfCheckReport()` / `adapterLooksBroken` | 菜单「检查 Claude 桌面端适配…」；前台约 15 秒认不出任何按钮时菜单项出红色「!」 |
 | 应用生命周期与切换 | `Lumi/AppController.swift`、`Lumi/Utilities/HotKey.swift`、`Lumi/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
 | 中英文本地化 | `Lumi/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
-| 图标与品牌素材 | `Lumi/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（内容是 `LumiStatusTemplate.pdf`），暂停版 `lumi-status-paused` 已入库未使用；旧 V3 星环素材仍在 `branding/` |
+| 图标与品牌素材 | `Lumi/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（`LumiStatusTemplate.pdf`），双击 Control 隐藏时自动切至 `lumi-status-paused`；旧 V3 星环素材仍在 `branding/` |
 
 ---
 

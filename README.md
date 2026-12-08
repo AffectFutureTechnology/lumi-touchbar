@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="branding/lumi/readme-banner.png" width="800" alt="Lumi 流光 — Touch Bar enhancement for macOS"/>
+  <img src="branding/lumi/readme-banner.png" width="800" alt="Lumi 流光 — Touch Bar & screen-edge glow for macOS"/>
 </p>
 
 <p align="center">
-  <b>让 MacBook Touch Bar 重新有用起来。</b><br/>
-  Lumi 流光基于开源项目 <a href="https://github.com/pock/pock">Pock</a> 打造，适配 macOS 15.4+ / 26，<br/>
-  为 AI 编程工具、Now Playing 和日常快捷操作提供专属的 Touch Bar。
+  <b>AI 回复完、消息来了，用一道安静的流光提醒你。</b><br/>
+  Lumi 流光基于开源项目 <a href="https://github.com/pock/pock">Pock</a> 打造，适配 macOS 15.4+ / 26：<br/>
+  有 Touch Bar 的 Mac 拥有专属 AI 触控栏与边缘流光；没有 Touch Bar 的 Mac 也能通过 GPU 屏幕边缘流光与菜单栏变色获得提醒。
 </p>
 
 <p align="center">
@@ -17,83 +17,108 @@
 
 <p align="center">
   <a href="#功能">功能</a> ·
+  <a href="#终端与-hooks">终端与 Hooks</a> ·
   <a href="#安装">安装</a> ·
   <a href="#使用">使用</a> ·
   <a href="#隐私">隐私</a> ·
   <a href="#english">English</a>
 </p>
 
+<p align="center">
+  <img src="docs/media/lumi-glow.gif" width="800" alt="Lumi 流光效果演示：Claude 暖橙、Antigravity Google 四色、微信与任意应用图标色"/>
+</p>
+
 ---
 
 ## 功能
 
+### 🌈 完成提醒流光（支持 Touch Bar + 无触控栏 Mac 屏幕边缘）
+AI 一轮回复结束时（即使应用在后台），自动亮起 6 秒流畅圆角霓虹光带：
+- **分应用品牌配色**：Claude 暖橙流光、Antigravity Google 四色色带、微信绿、彩虹或自定义颜色，支持一键预览。
+- **没有 Touch Bar 也能用**：提供 **屏幕边缘光带**（自动 / 总是（主屏幕）/ 所有屏幕 / 关闭），由 GPU 360° 锥形渐变驱动，四边连续无接缝且近零 CPU 占用；同时菜单栏 Lumi 图标同步变色。
+- **不打扰设计**：默认开启「仅应用在后台时提醒」——人正盯着该应用窗口时不重复闪灯。
+
+### 💬 微信与任意应用新消息提醒
+在设置里开启微信提醒，或点 **「＋ 添加应用」** 加入任意 macOS 应用：
+- **自动提取 App 图标主色**：添加时自动从应用图标提取高饱和品牌色作为默认流光色，也可随时在色盘微调。
+- **严格只读角标**：只读取 Dock 图标上的未读角标数字变化，绝不读取任何聊天或应用内容；默认关闭。
+
 ### 🤖 AI 应用专属 Touch Bar
-切到对应应用时自动换上专属面板，切走后恢复原来的组件。
+在带 Touch Bar 的 MacBook Pro 上，切到对应应用自动换上专属面板，切走后恢复原有组件：
 
 | 应用 | Touch Bar 内容 |
 | --- | --- |
 | **Antigravity / Antigravity IDE** | 上下文用量（≥ 80% 整卡变红）· 当前模型与速度 · 今日 Token 与费用 · Gemini / Claude·GPT 的 5h / 7d 额度与重置倒计时 |
-| **Claude 桌面端** | 停止生成（仅生成中显示）· 新对话 ⌘N · 搜索 ⌘K · 当前模型 · 侧边栏 · 设置 |
+| **Claude 桌面端** | 停止生成（仅生成中显示）· 新对话 ⌘N · 搜索 ⌘K · 当前模型 · 侧边栏 · 设置（附带「检查 Claude 桌面端适配…」一键自检） |
 | **ChatGPT / Codex** | 常用快捷操作栏 |
 
-### 🌈 完成提醒跑马灯
-AI 一轮回复结束时（即使应用在后台），Touch Bar 四周亮起 6 秒圆角霓虹光带。
-每个应用可单独配色：Claude 暖橙、Antigravity 四色色带、彩虹或自定义颜色，带一键预览。
+### 🔗 终端与 Hooks（`lumi://glow`）
+Lumi 注册了 `lumi://glow` URL Scheme，并附带轻量命令行脚本 `scripts/lumi-glow`，可接入 **Claude Code**、**Codex CLI**、Cursor 终端或任何长耗时构建命令：
 
-### 💬 新消息提醒
-微信或任何你用「＋ 添加应用」加入的 App，Dock 图标出现未读角标或数字变大时，
-Touch Bar 亮起你给它设定的颜色。只读取角标数字，不读取任何消息内容；默认关闭。
+```bash
+open -g "lumi://glow?app=claude"            # 使用 Claude 配色亮 6 秒
+open -g "lumi://glow?color=FFD60A&duration=3" # 自定义颜色与时长（1.5–30 秒）
+```
+
+完整接入示例（Claude Code `Stop` / `Notification` 钩子、Codex `notify` 配置）见 [docs/claude-code-hooks.md](docs/claude-code-hooks.md)。
 
 ### 🧩 一切都是组件
-esc 键、Dock 按钮、各个 AI 面板、完成提醒都在「组件管理 → 组件」里单独开关，改完立即生效。
-用快捷键切换的话可以直接关掉 Dock 按钮；只在写代码时用 esc 的话，可以让它只在终端、编辑器里出现。
+- **自由开关**：esc 键、Dock 按钮、各 AI 面板、完成流光都在「组件管理 → AI 组件」中独立开关，即时生效。
+- **增强版 ESC 键**：四种策略（总是 / 仅指定 App / 除指定 App 外 / 永不显示），支持调整按键宽度。
+- **双击 Control 快捷切换**：在 AI 应用里在「AI 面板 ↔ Dock 栏」之间切换；在其他应用里显示/隐藏 Lumi（隐藏时菜单栏自动切换为暂停图标）。
+- **预设导入 / 导出**：一键导出/恢复 ESC 规则、AI 模块和跑马灯配色（`高级 → 预设`）。
+- **Now Playing 修复**：适配 macOS 15.4+ 收紧 MediaRemote 后的空白问题，配合定制版 `now-playing-widget`（集成 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)）恢复歌曲信息与封面。
+- **纯净本地**：完整简体中文 / English 界面，兼容 `.pock` 第三方组件，已移除下线的 AppCenter 遥测。
 
-### ⎋ 增强版 ESC 键
-四种显示策略：总是显示 / 仅指定 App 显示 / 除指定 App 外显示 / 永不显示。
-在原生偏好设置窗口里从正在运行的 App 或 `/Applications` 添加规则，并调整按钮宽度。
-
-### 🎵 Now Playing 修复
-macOS 15.4 起系统收紧了 MediaRemote，原版 Now Playing 会变空白。
-配套组件 [now-playing-widget](https://github.com/pock/now-playing-widget)（定制版）通过
-[mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) 恢复了歌曲信息与封面。
-
-### 🧩 其它
-- 双击 Control：在 Claude、Antigravity、ChatGPT 等 AI 应用里，在 AI 面板和 Dock 栏之间来回切换；在其他应用里显示 / 隐藏 Lumi
-- 完整简体中文界面
-- 兼容 Pock 的 `.pock` 组件（Dock、Status、Control Center 等）
-- 移除了原版已下线的 AppCenter 遥测
+---
 
 ## 安装
 
-目前需要从源码编译（需要带 Touch Bar 的 MacBook Pro、Xcode 和 CocoaPods）。
+### 方式一：直接从 GitHub Releases 下载（推荐，无需 Xcode）
+
+前往右侧 **[Releases 页面](https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest)** 下载最新的 `Lumi-v*.zip`（Apple Silicon & Intel 通用版）：
+
+1. 解压并将 `Lumi.app` 拖入 `/Applications/`。
+2. 因项目未购买苹果付费公证证书（采用免费 ad-hoc 签名），首次打开前请在终端执行一次解除隔离命令：
+   ```bash
+   xattr -cr /Applications/Lumi.app
+   open /Applications/Lumi.app
+   ```
+
+> **提示**：升级 ad-hoc 签名版本后，如果「辅助功能」失效，在「系统设置 → 隐私与安全性 → 辅助功能」里将 Lumi 移除再重新勾选即可。
+
+### 方式二：从源码编译（开发者 / 自签名持久授权）
+
+任意 macOS 10.15+ Mac 均可使用；需要 Xcode 和 CocoaPods，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ```bash
 git clone https://github.com/AffectFutureTechnology/lumi-touchbar.git
 cd lumi-touchbar
 pod install
-./scripts/install.sh
+bash ./scripts/install.sh
 ```
 
 `install.sh` 会以 Release 编译、签名、安装到 `/Applications/Lumi.app` 并启动。
 
 > **签名说明**：脚本默认使用钥匙串里名为 `Touch Bar Local Signing` 的本地代码签名证书，
 > 这样重新编译后「辅助功能」权限不会失效。没有该证书时可以：
-> - 用自己的证书：`POCK_SIGN_IDENTITY="你的证书名" ./scripts/install.sh`
-> - 临时 ad-hoc 签名：`ALLOW_ADHOC=1 ./scripts/install.sh`（每次编译后需重新授权辅助功能）
+> - 用自己的证书：`POCK_SIGN_IDENTITY="你的证书名" bash ./scripts/install.sh`
+> - 临时 ad-hoc 签名：`ALLOW_ADHOC=1 bash ./scripts/install.sh`（每次编译后需重新授权辅助功能）
 
 从官方 Pock 迁移过来时，Lumi 首次启动会**复制**原有偏好与已安装组件，不会改动原 Pock。
 
 ## 使用
 
 1. 打开 Lumi，菜单栏会出现 Lumi 图标，偏好设置与组件管理都在这里。
-2. 在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Lumi（自定义 ESC、Dock 组件、Claude 状态读取需要）。
-3. 在「组件管理」里按需开关 esc 键、Dock 按钮、各 AI 面板和完成提醒；完成提醒页可以给每个应用选颜色，或用「＋ 添加应用」加入新的提醒对象。
-4. 双击 Control 切换 AI 面板 / Dock 栏（AI 应用里），或显示 / 隐藏 Lumi（其他应用里）。
-5. 如果 Touch Bar 没有出现 Lumi：在「系统设置 → 键盘 → 触控栏设置」中把「触控栏显示」设为「App 控制」，然后重新打开 Lumi。
+2. 在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Lumi（自定义 ESC、Dock 组件、Claude 状态读取、Dock 角标提醒需要）。
+3. 在「管理组件 → AI 组件」里按需开关各模块；在「完成跑马灯」页可配置每个应用的颜色、屏幕边缘模式、后台才提醒，以及用「＋ 添加应用」加入新应用。
+4. 双击 Control 切换 AI 面板 / Dock 栏（AI 应用里），或暂停 / 恢复 Lumi（其他应用里）。
+5. 如果带 Touch Bar 的 Mac 没有显示 Lumi：在「系统设置 → 键盘 → 触控栏设置」中把「触控栏显示」设为「App 控制」，然后重新打开 Lumi。
 
 ## 隐私
 
-- 不收集、不上传任何数据。
+详见 [PRIVACY.md](PRIVACY.md)：
+- 不收集、不上传任何数据，无任何遥测。
 - Antigravity 面板只**只读**本地统计文件（`accounts_v1.json`、`pricing_ledger_v1.json`），不读取凭据，也不修改 Antigravity。
 - Claude 桌面端状态通过辅助功能只读按钮标签获得，不读取对话内容。
 - 新消息提醒只读取 Dock 图标上的未读数字，不读取任何应用里的内容。
@@ -114,18 +139,19 @@ Lumi 是个人维护的非官方分支，与 Pock 原作者无关。
 
 ## English
 
-**Lumi** is a Touch Bar enhancement for macOS, built on the open-source [Pock](https://github.com/pock/pock) widget manager and updated for macOS 15.4+ / 26.
+**Lumi** brings quiet, color-coded completion glows and context-aware AI controls to macOS (tested on macOS 15.4+ / 26), built on the open-source [Pock](https://github.com/pock/pock) widget manager.
 
-- **Context-aware AI Touch Bars** — dedicated panels for Antigravity (context usage, model & speed, today's tokens/cost, 5h/7d quotas with live reset countdowns), Claude Desktop (stop, new chat, search, model, sidebar, settings) and ChatGPT / Codex.
-- **Completion marquee** — a 6-second neon edge glow around the Touch Bar when an AI reply finishes, even in the background; per-app colours (brand / rainbow / custom) with live preview.
-- **New-message alerts** — WeChat, or any app you add with "+", lights the Touch Bar in its own colour when its Dock badge appears or goes up. Only the badge number is read.
-- **Everything is a component** — the Esc key, the Dock button, each AI panel and the alerts are switched on or off individually in the widgets manager.
-- **Smarter Esc key** — always / only in chosen apps / everywhere except chosen apps / never, with a native settings window.
-- **Now Playing fixed** for macOS 15.4+ via [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
-- Double-Control flips between the AI panel and the Dock bar inside AI apps, and shows / hides Lumi elsewhere; full Simplified Chinese UI, compatible with existing `.pock` widgets, AppCenter telemetry removed.
+- **Completion glow (Touch Bar & any Mac without one)** — lights a 6-second neon ring around the Touch Bar or seamlessly around your screen edge (GPU-accelerated 360° conic glow with multi-display support + menu bar icon tint) when an AI reply finishes. Per-app palettes (Claude orange, Google four-color bands, WeChat green, rainbow, or custom) and background-only suppression.
+- **New-message alerts for any app** — WeChat, or any app you add with "+", automatically extracts a vibrant color from its app icon and glows when its Dock badge increases. Reads only the badge number, never message content.
+- **Terminal & agent hooks (`lumi://glow`)** — trigger glows from Claude Code, Codex CLI, or long-running shell commands via `open -g "lumi://glow?app=claude"` or `scripts/lumi-glow` (see [docs/claude-code-hooks.md](docs/claude-code-hooks.md)).
+- **Context-aware AI Touch Bars** — dedicated panels for Antigravity (context usage, model & speed, today's tokens/cost, 5h/7d quotas with live countdowns), Claude Desktop (stop, new chat, search, model, sidebar, settings + AX self-check) and ChatGPT / Codex.
+- **Everything is modular** — toggle the Esc key, Dock button, AI panels, and alerts independently; export/import presets; double-Control flips between AI bars and Dock, or pauses Lumi with a paused menu bar icon.
+- **Now Playing fixed** for macOS 15.4+ via [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter); AppCenter telemetry removed.
 
-**Build:** `pod install && ./scripts/install.sh` (needs a Touch Bar MacBook Pro, Xcode and CocoaPods). Set `POCK_SIGN_IDENTITY` to your own code-signing certificate, or `ALLOW_ADHOC=1` for ad-hoc signing (Accessibility permission must then be re-granted after each build).
+**Download:** Grab the universal `Lumi-v*.zip` from [GitHub Releases](https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest), move `Lumi.app` to `/Applications/`, and run `xattr -cr /Applications/Lumi.app && open /Applications/Lumi.app` once (ad-hoc signed, not notarized).
 
-**Privacy:** no telemetry. AI panels only read local, non-sensitive stats files and accessibility labels; no credentials or conversation content are read.
+**Build from source:** `pod install && bash ./scripts/install.sh` (works on any macOS 10.15+ Mac with Xcode and CocoaPods; see [CONTRIBUTING.md](CONTRIBUTING.md)). Set `POCK_SIGN_IDENTITY` to your own certificate or `ALLOW_ADHOC=1` for ad-hoc signing.
+
+**Privacy:** zero telemetry ([PRIVACY.md](PRIVACY.md)). Local read-only stats and accessibility labels only; no credentials or conversation content are ever read.
 
 Unofficial fork, not affiliated with the Pock authors. MIT licensed.
