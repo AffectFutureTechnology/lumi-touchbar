@@ -26,7 +26,8 @@ fi
 # The CocoaPods target is "Lumi"; regenerate Pods (keeps use_frameworks!) when its support files are missing.
 if [[ ! -d "$ROOT_DIR/Pods/Target Support Files/Pods-Lumi" || ! -f "$ROOT_DIR/Lumi.xcworkspace/contents.xcworkspacedata" ]]; then
   echo "==> pod install (Pods target renamed to Lumi)"
-  (cd "$ROOT_DIR" && pod install)
+  # CocoaPods lives in the user gem dir of the system Ruby 2.6 (see CLAUDE.md).
+  (cd "$ROOT_DIR" && PATH="$HOME/.gem/ruby/2.6.0/bin:$PATH" LANG=en_US.UTF-8 RUBYOPT="-rlogger" pod install)
 fi
 
 echo "==> Building Lumi (Release), signing with: $SIGN_IDENTITY"
