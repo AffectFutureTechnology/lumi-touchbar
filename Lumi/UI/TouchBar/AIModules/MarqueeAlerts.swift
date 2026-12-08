@@ -125,20 +125,44 @@ internal enum MarqueeAlerts {
 		}
 	}
 
+	/// Whether automatic alerts skip firing while the triggering app is already frontmost.
+	static var onlyWhenInBackground: Bool {
+		get { return UserDefaults.standard.object(forKey: module.defaultsKey("onlyWhenInBackground")) as? Bool ?? true }
+		set { UserDefaults.standard.set(newValue, forKey: module.defaultsKey("onlyWhenInBackground")) }
+	}
+
+	private static func bundleIdentifiers(for source: MarqueeAlertSource) -> Set<String> {
+		switch source {
+		case .claude: return [ClaudeDesktopStatusService.bundleIdentifier]
+		case .antigravity: return AntigravityQuotaService.antigravityBundleIdentifiers
+		case .wechat: return DockBadgeWatcher.weChatBundleIdentifiers
+		}
+	}
+
+	private static func isFrontmost(_ bundleIds: Set<String>) -> Bool {
+		guard let active = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+		return bundleIds.contains(active)
+	}
+
 	/// Plays the alert if the marquee module and this source are on and the Touch Bar is visible.
 	static func fire(_ source: MarqueeAlertSource) {
 		DispatchQueue.main.async {
 			guard isSourceEnabled(source) else { return }
-			play(palette(for: source))
+			if onlyWhenInBackground, isFrontmost(bundleIdentifiers(for: source)) { return }
+			play(palette(for: source), allowWhenBarHidden: false)
 		}
 	}
 
-	/// Plays a glow if the marquee module is on and the screen isn't locked or the bar hidden by the user.
-	static func play(_ palette: MarqueePalette, duration: TimeInterval = 6.0) {
+	/// Plays a glow if the marquee module is on and the screen isn't locked.
+	/// Automatic alerts respect `isHiddenByUser` unless screen-edge glow is explicitly Always / All Screens;
+	/// explicit `lumi://glow` URLs still play on screen edge when the bar is hidden.
+	static func play(_ palette: MarqueePalette, duration: TimeInterval = 6.0, allowWhenBarHidden: Bool = true) {
 		DispatchQueue.main.async {
-			guard module.isEnabled,
-				  !AppController.shared.isLocked,
-				  !AppController.shared.isHiddenByUser else { return }
+			guard module.isEnabled, !AppController.shared.isLocked else { return }
+			if AppController.shared.isHiddenByUser && !allowWhenBarHidden {
+				let edgeMode = ScreenEdgeGlowMode.current
+				guard edgeMode == .always || edgeMode == .allScreens else { return }
+			}
 			cancelPreviewSequence()
 			RainbowMarqueeEdgeOverlay.shared.trigger(duration: duration, palette: palette)
 		}
@@ -203,6 +227,70 @@ internal func marqueeHex(_ color: NSColor) -> String? {
 	return String(format: "%02X%02X%02X", Int(round(c.redComponent * 255)), Int(round(c.greenComponent * 255)), Int(round(c.blueComponent * 255)))
 }
 
+/// Samples an app's icon into a 32x32 bitmap and returns the dominant vibrant hue as RRGGBB,
+/// boosted slightly so it glows nicely on a dark Touch Bar or screen edge.
+internal func dominantIconColorHex(forAppAt path: String) -> String {
+	let icon = NSWorkspace.shared.icon(forFile: path)
+	let size = 32
+	var pixels = [UInt8](repeating: 0, count: size * size * 4)
+	let colorSpace = CGColorSpaceCreateDeviceRGB()
+	guard let ctx = CGContext(
+		data: &pixels,
+		width: size,
+		height: size,
+		bitsPerComponent: 8,
+		bytesPerRow: size * 4,
+		space: colorSpace,
+		bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+	) else { return "0A84FF" }
+
+	NSGraphicsContext.saveGraphicsState()
+	NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+	icon.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
+	NSGraphicsContext.restoreGraphicsState()
+
+	struct Bin { var weight: CGFloat = 0; var r: CGFloat = 0; var g: CGFloat = 0; var b: CGFloat = 0 }
+	var bins = [Bin](repeating: Bin(), count: 12)
+
+	for i in stride(from: 0, to: pixels.count, by: 4) {
+		let a = CGFloat(pixels[i + 3]) / 255.0
+		guard a > 0.4 else { continue }
+		// Un-premultiply RGB
+		let r = min(1.0, CGFloat(pixels[i]) / 255.0 / a)
+		let g = min(1.0, CGFloat(pixels[i + 1]) / 255.0 / a)
+		let b = min(1.0, CGFloat(pixels[i + 2]) / 255.0 / a)
+		let maxC = max(r, g, b)
+		let minC = min(r, g, b)
+		let delta = maxC - minC
+		let sat = maxC > 0 ? delta / maxC : 0
+		// Ignore neutral whites, grays and very dark shadows.
+		guard sat > 0.22, maxC > 0.18 else { continue }
+		var hue: CGFloat = 0
+		if delta > 0 {
+			if maxC == r { hue = ((g - b) / delta).truncatingRemainder(dividingBy: 6) }
+			else if maxC == g { hue = (b - r) / delta + 2 }
+			else { hue = (r - g) / delta + 4 }
+			hue /= 6.0
+			if hue < 0 { hue += 1.0 }
+		}
+		let idx = min(11, Int(hue * 12.0))
+		let weight = sat * sat * maxC * a
+		bins[idx].weight += weight
+		bins[idx].r += r * weight
+		bins[idx].g += g * weight
+		bins[idx].b += b * weight
+	}
+
+	guard let best = bins.max(by: { $0.weight < $1.weight }), best.weight > 0.5 else {
+		return "0A84FF"
+	}
+	let raw = NSColor(srgbRed: best.r / best.weight, green: best.g / best.weight, blue: best.b / best.weight, alpha: 1)
+	var h: CGFloat = 0, s: CGFloat = 0, br: CGFloat = 0, al: CGFloat = 0
+	raw.getHue(&h, saturation: &s, brightness: &br, alpha: &al)
+	let boosted = NSColor(calibratedHue: h, saturation: max(s, 0.72), brightness: max(br, 0.78), alpha: 1)
+	return marqueeHex(boosted) ?? "0A84FF"
+}
+
 internal extension MarqueeAlerts {
 
 	private static var customAppsKey: String { return AIModuleRegistry.shared.completionMarquee.defaultsKey("customApps") }
@@ -226,7 +314,8 @@ internal extension MarqueeAlerts {
 	static func fireCustom(bundleIdentifier: String) {
 		DispatchQueue.main.async {
 			guard let app = customApps.first(where: { $0.bundleIdentifier == bundleIdentifier && $0.enabled }) else { return }
-			play(app.palette)
+			if onlyWhenInBackground, isFrontmost([bundleIdentifier]) { return }
+			play(app.palette, allowWhenBarHidden: false)
 		}
 	}
 }
@@ -387,6 +476,15 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		edgeRow.spacing = 10
 		stack.addArrangedSubview(edgeRow)
 
+		let onlyBg = NSButton(checkboxWithTitle: "ai-module.completion-marquee.only-background".localized, target: self, action: #selector(didToggleOnlyBackground(_:)))
+		onlyBg.state = MarqueeAlerts.onlyWhenInBackground ? .on : .off
+		stack.addArrangedSubview(onlyBg)
+		let onlyBgNote = NSTextField(wrappingLabelWithString: "ai-module.completion-marquee.only-background-note".localized)
+		onlyBgNote.textColor = .secondaryLabelColor
+		onlyBgNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+		onlyBgNote.preferredMaxLayoutWidth = 420
+		stack.addArrangedSubview(onlyBgNote)
+
 		let wechat = NSButton(checkboxWithTitle: "ai-module.completion-marquee.wechat".localized, target: self, action: #selector(didToggleWeChat(_:)))
 		wechat.state = MarqueeAlerts.isSourceEnabled(.wechat) ? .on : .off
 		stack.addArrangedSubview(wechat)
@@ -415,7 +513,27 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		}
 		stack.addArrangedSubview(add)
 
-		view = stack
+		let scroll = NSScrollView()
+		scroll.drawsBackground = false
+		scroll.hasVerticalScroller = true
+		scroll.autohidesScrollers = true
+		scroll.borderType = .noBorder
+		let doc = FlippedMarqueeDocumentView()
+		doc.translatesAutoresizingMaskIntoConstraints = false
+		stack.translatesAutoresizingMaskIntoConstraints = false
+		doc.addSubview(stack)
+		NSLayoutConstraint.activate([
+			stack.topAnchor.constraint(equalTo: doc.topAnchor),
+			stack.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+			stack.trailingAnchor.constraint(lessThanOrEqualTo: doc.trailingAnchor),
+			stack.bottomAnchor.constraint(equalTo: doc.bottomAnchor)
+		])
+		scroll.documentView = doc
+		NSLayoutConstraint.activate([
+			doc.widthAnchor.constraint(greaterThanOrEqualTo: scroll.contentView.widthAnchor)
+		])
+
+		view = scroll
 		updateWells()
 		reloadCustomApps()
 	}
@@ -469,14 +587,21 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		guard panel.runModal() == .OK else { return }
 		var apps = MarqueeAlerts.customApps
 		let builtIn = DockBadgeWatcher.weChatBundleIdentifiers
+		var added: [MarqueeCustomApp] = []
 		for url in panel.urls {
 			guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
 				  !builtIn.contains(id), !apps.contains(where: { $0.bundleIdentifier == id }) else { continue }
 			let name = (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
-			apps.append(MarqueeCustomApp(bundleIdentifier: id, name: name, path: url.path, colorHex: "0A84FF"))
+			let hex = dominantIconColorHex(forAppAt: url.path)
+			let entry = MarqueeCustomApp(bundleIdentifier: id, name: name, path: url.path, colorHex: hex)
+			apps.append(entry)
+			added.append(entry)
 		}
 		MarqueeAlerts.customApps = apps
 		reloadCustomApps()
+		if let first = added.first {
+			MarqueeAlerts.previewCustom(first)
+		}
 	}
 
 	@objc private func didTapRemoveApp(_ sender: NSButton) {
@@ -534,7 +659,15 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		if ScreenEdgeGlowMode.current != .off { MarqueeAlerts.preview(.claude) }
 	}
 
+	@objc private func didToggleOnlyBackground(_ sender: NSButton) {
+		MarqueeAlerts.onlyWhenInBackground = sender.state == .on
+	}
+
 	@objc private func didToggleWeChat(_ sender: NSButton) {
 		AIModuleRegistry.shared.completionMarquee.setSetting("wechat", sender.state == .on)
 	}
+}
+
+private final class FlippedMarqueeDocumentView: NSView {
+	override var isFlipped: Bool { return true }
 }

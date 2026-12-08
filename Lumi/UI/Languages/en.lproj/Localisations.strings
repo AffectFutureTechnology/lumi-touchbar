@@ -258,8 +258,11 @@ You can always configure default settings from `System Preferences > Keyboard` t
 /* Screen edge glow / presets / Claude self-check */
 "ai-module.completion-marquee.screen-edge" = "Screen edge glow";
 "ai-module.completion-marquee.screen-edge.auto" = "Auto (no Touch Bar)";
-"ai-module.completion-marquee.screen-edge.always" = "Always";
+"ai-module.completion-marquee.screen-edge.always" = "Always (main screen)";
+"ai-module.completion-marquee.screen-edge.allScreens" = "All screens";
 "ai-module.completion-marquee.screen-edge.off" = "Off";
+"ai-module.completion-marquee.only-background" = "Only alert when app is in background";
+"ai-module.completion-marquee.only-background-note" = "Skip glowing if you're already looking at that app's window (previews and lumi:// links still play)";
 "menu.advanced.presets" = "Presets";
 "menu.advanced.export-preset" = "Export Preset…";
 "menu.advanced.import-preset" = "Import Preset…";

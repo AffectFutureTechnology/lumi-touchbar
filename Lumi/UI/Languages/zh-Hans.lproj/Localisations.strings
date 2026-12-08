@@ -256,8 +256,11 @@
 /* 屏幕边缘提醒 / 预设 / Claude 自检 */
 "ai-module.completion-marquee.screen-edge" = "屏幕边缘光带";
 "ai-module.completion-marquee.screen-edge.auto" = "自动（没有触控栏时）";
-"ai-module.completion-marquee.screen-edge.always" = "总是";
+"ai-module.completion-marquee.screen-edge.always" = "总是（主屏幕）";
+"ai-module.completion-marquee.screen-edge.allScreens" = "所有屏幕";
 "ai-module.completion-marquee.screen-edge.off" = "关闭";
+"ai-module.completion-marquee.only-background" = "仅应用在后台时提醒";
+"ai-module.completion-marquee.only-background-note" = "如果正在看对应应用的前台窗口，不重复亮灯打扰（预览与 lumi:// 链接不受影响）";
 "menu.advanced.presets" = "预设";
 "menu.advanced.export-preset" = "导出预设…";
 "menu.advanced.import-preset" = "导入预设…";
