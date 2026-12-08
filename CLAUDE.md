@@ -1,6 +1,6 @@
 # CLAUDE.md — Touch Bar (Custom Pock) 主程序开发上下文
 
-本仓库是用户定制版 Touch Bar 主程序（基于 `pock/pock`，分支 `custom`，上游 remote 为 `upstream`），品牌名 **Lumi 流光**，编译后安装为 `/Applications/Lumi.app`（`CFBundleDisplayName = "Lumi 流光"`，`CFBundleIdentifier = "io.github.affectfuturetechnology.lumi"`，组件目录 `~/Library/Application Support/Lumi/Widgets/`）。2026-12-08 起不再与官方 Pock 共用 Bundle ID；首次启动由 `AppDelegate.migrateFromLegacyPockIfNeeded()` 从 `com.pigigaldi.pock` 偏好与 `Application Support/Pock/Widgets` **复制**迁移（标记键 `lumi.didMigrateFromPock`）。可执行文件与 Xcode target 仍叫 `Pock`。
+本仓库是用户定制版 Touch Bar 主程序（基于 `pock/pock`，分支 `custom`，上游 remote 为 `upstream`），品牌名 **Lumi 流光**，编译后安装为 `/Applications/Lumi.app`（`CFBundleDisplayName = "Lumi 流光"`，`CFBundleIdentifier = "io.github.affectfuturetechnology.lumi"`，组件目录 `~/Library/Application Support/Lumi/Widgets/`）。2026-12-08 起不再与官方 Pock 共用 Bundle ID；首次启动由 `AppDelegate.migrateFromLegacyPockIfNeeded()` 从 `com.pigigaldi.pock` 偏好与 `Application Support/Pock/Widgets` **复制**迁移（标记键 `lumi.didMigrateFromPock`）。2026-12-08 起 Xcode 工程、target、可执行文件、文件夹也改为 `Lumi`（`Lumi.xcworkspace` / scheme `Lumi` / `QLLumiWidget`）；`PockKit`、`.pock` 组件格式和 pock.app 组件下载地址保持不变（第三方组件依赖它们）。
 
 > 配套的 Now Playing 组件仓库位于同级目录 `../now-playing-widget/`。
 
@@ -13,7 +13,7 @@
 ```
 
 脚本会自动完成：
-1. 以 `Release` 配置通过 `xcodebuild` 编译 `Pock.xcworkspace`（`-derivedDataPath` 默认为 `~/Library/Caches/TouchBarBuild/pock`，避免污染 OneDrive 同步目录）。
+1. 以 `Release` 配置通过 `xcodebuild` 编译 `Lumi.xcworkspace`（`-derivedDataPath` 默认为 `~/Library/Caches/TouchBarBuild/pock`，避免污染 OneDrive 同步目录）。
 2. 退出运行中的 `Lumi` / `Touch Bar` / `Pock` 及 `mediaremote-adapter.pl`。
 3. 复制到 `/Applications/Lumi.app` 并写入 `CFBundleDisplayName = Lumi 流光`；旧的 `/Applications/Touch Bar.app` 会被移到废纸篓。
 4. 使用钥匙串中的持久化本地签名证书 **`Touch Bar Local Signing`** 签名（保证重编后 macOS「辅助功能」权限不失效；勿随意改回 `-` ad-hoc 签名）。
@@ -33,20 +33,20 @@
 
 | 模块 | 文件路径 | 说明 |
 | --- | --- | --- |
-| 偏好设置键值 | `Pock/Preferences/Preferences.swift` | `EscapeKeyMode`、`escapeKeyApps`、`escapeKeyWidth`、`antigravityQuotaEnabled`、`antigravityQuotaShowCountdown`、`aiQuickBarsEnabled`、`aiCompletionMarqueeEnabled` |
-| 主 Touch Bar 控制器 | `Pock/UI/TouchBar/PockTouchBarController/PockTouchBarController.swift` | 动态每 App ESC 规则、全局后台完成跑马灯监听、AI 上下文面板 push/pop/reassert |
-| ESC 规则设置界面 | `Pock/UI/Preferences/Controllers/EscapeKeySettingsViewController.swift` | 原生 GUI：4 种 ESC 策略、运行中 App 选择器、`/Applications` 选择器、宽度调节、辅助功能状态检测 |
-| Antigravity 额度监听 | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
-| Antigravity Touch Bar | `Pock/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
-| 完成跑马灯叠加层 | `Pock/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸）；支持 `MarqueePalette`（流光渐变 / 分区色带） |
-| 分应用跑马灯与微信提醒 | `Pock/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿（只读 Dock `AXStatusLabel` 未读数，默认关闭）+ 按应用配置（应用配色/彩虹/自定义颜色）与预览；「添加应用」可加入任意 App（Dock 角标数增加时按自定颜色提醒，`DockBadgeWatcher` 统一监听） |
-| ChatGPT 快捷条 | `Pock/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
-| Claude 桌面端快捷条 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时：`[ESC] [Dock] [停止(仅生成中)] [新对话 ⌘N] [搜索 ⌘K] [模型·当前模型名] [侧边栏] [设置 ⌘,]`（2026-12-04 按用户要求去掉状态/额度/Code/上下文卡片） |
-| Claude 桌面端状态 | `Pock/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中；模型按钮是 AXPopUpButton，中文标签「模型：Opus 5.5 中等」；回复结束触发彩虹跑马灯 |
+| 偏好设置键值 | `Lumi/Preferences/Preferences.swift` | `EscapeKeyMode`、`escapeKeyApps`、`escapeKeyWidth`、`antigravityQuotaEnabled`、`antigravityQuotaShowCountdown`、`aiQuickBarsEnabled`、`aiCompletionMarqueeEnabled` |
+| 主 Touch Bar 控制器 | `Lumi/UI/TouchBar/LumiTouchBarController/LumiTouchBarController.swift` | 动态每 App ESC 规则、全局后台完成跑马灯监听、AI 上下文面板 push/pop/reassert |
+| ESC 规则设置界面 | `Lumi/UI/Preferences/Controllers/EscapeKeySettingsViewController.swift` | 原生 GUI：4 种 ESC 策略、运行中 App 选择器、`/Applications` 选择器、宽度调节、辅助功能状态检测 |
+| Antigravity 额度监听 | `Lumi/UI/TouchBar/AntigravityQuota/AntigravityQuotaService.swift` | 只读监听 `~/Library/Application Support/AntigravityContextMeter/accounts_v1.json` 与 `~/.gemini/antigravity/pricing_ledger_v1.json` |
+| Antigravity Touch Bar | `Lumi/UI/TouchBar/AntigravityQuota/AntigravityQuotaTouchBarController.swift` | 平铺 4 卡片：`[ESC] [Dock 52pt] [Ctx (>=80% 整卡变红)] [Model·TPS & 今日用量/费用] [Gem 5h/7d+倒计时] [C/G 5h/7d+倒计时]` |
+| 完成跑马灯叠加层 | `Lumi/UI/TouchBar/AntigravityQuota/RainbowMarqueeEdgeOverlay.swift` | 30fps `evenOdd` 圆角中空双段 `NSGradient` 霓虹边框（`hitTest -> nil` 不挡触摸）；支持 `MarqueePalette`（流光渐变 / 分区色带） |
+| 分应用跑马灯与微信提醒 | `Lumi/UI/TouchBar/AIModules/MarqueeAlerts.swift` | Claude 暖橙 / Antigravity Google 四色色带 / 微信绿（只读 Dock `AXStatusLabel` 未读数，默认关闭）+ 按应用配置（应用配色/彩虹/自定义颜色）与预览；「添加应用」可加入任意 App（Dock 角标数增加时按自定颜色提醒，`DockBadgeWatcher` 统一监听） |
+| ChatGPT 快捷条 | `Lumi/UI/TouchBar/AntigravityQuota/AIQuickBarTouchBarController.swift` | 针对 `com.openai.codex`、`com.openai.chat` 的快捷操作栏 |
+| Claude 桌面端快捷条 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时：`[ESC] [Dock] [停止(仅生成中)] [新对话 ⌘N] [搜索 ⌘K] [模型·当前模型名] [侧边栏] [设置 ⌘,]`（2026-12-04 按用户要求去掉状态/额度/Code/上下文卡片） |
+| Claude 桌面端状态 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中；模型按钮是 AXPopUpButton，中文标签「模型：Opus 5.5 中等」；回复结束触发彩虹跑马灯 |
 | Claude Code 桥接（已停用） | `scripts/install-claude-bridge.sh --uninstall` | 额度面板已删；脚本只保留用于卸载已装进 ~/.claude/settings.json 的 hooks/状态栏 |
-| 应用生命周期与切换 | `Pock/AppController.swift`、`Pock/Utilities/HotKey.swift`、`Pock/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
-| 中英文本地化 | `Pock/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
-| 图标与品牌素材 | `Pock/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（内容是 `LumiStatusTemplate.pdf`），暂停版 `lumi-status-paused` 已入库未使用；旧 V3 星环素材仍在 `branding/` |
+| 应用生命周期与切换 | `Lumi/AppController.swift`、`Lumi/Utilities/HotKey.swift`、`Lumi/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
+| 中英文本地化 | `Lumi/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
+| 图标与品牌素材 | `Lumi/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（内容是 `LumiStatusTemplate.pdf`），暂停版 `lumi-status-paused` 已入库未使用；旧 V3 星环素材仍在 `branding/` |
 
 ---
 

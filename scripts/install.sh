@@ -6,7 +6,7 @@ APP_NAME="Lumi"
 DISPLAY_NAME="Lumi 流光"
 LEGACY_APP="/Applications/Touch Bar.app"
 DEST_APP="/Applications/${APP_NAME}.app"
-DERIVED_DATA="${DERIVED_DATA_PATH:-$HOME/Library/Caches/TouchBarBuild/pock}"
+DERIVED_DATA="${DERIVED_DATA_PATH:-$HOME/Library/Caches/LumiBuild}"
 
 SIGN_IDENTITY="${POCK_SIGN_IDENTITY:-Touch Bar Local Signing}"
 if [[ "$SIGN_IDENTITY" != "-" ]] && \
@@ -23,15 +23,21 @@ if [[ "$SIGN_IDENTITY" != "-" ]] && \
   fi
 fi
 
+# The CocoaPods target is "Lumi"; regenerate Pods (keeps use_frameworks!) when its support files are missing.
+if [[ ! -d "$ROOT_DIR/Pods/Target Support Files/Pods-Lumi" || ! -f "$ROOT_DIR/Lumi.xcworkspace/contents.xcworkspacedata" ]]; then
+  echo "==> pod install (Pods target renamed to Lumi)"
+  (cd "$ROOT_DIR" && pod install)
+fi
+
 echo "==> Building Lumi (Release), signing with: $SIGN_IDENTITY"
-# Let Xcode sign every target (app, Relaunch, QLPockWidget, Pods frameworks)
+# Let Xcode sign every target (app, Relaunch, QLLumiWidget, Pods frameworks)
 # with the local certificate and each target's own entitlements.
 # Hardened runtime stays off (as with the previous re-sign): third-party .pock widgets run
 # in-process and may send Apple Events or load ad-hoc signed code, which the hardened
 # runtime would block without extra entitlements.
 xcodebuild \
-  -workspace "$ROOT_DIR/Pock.xcworkspace" \
-  -scheme Pock \
+  -workspace "$ROOT_DIR/Lumi.xcworkspace" \
+  -scheme Lumi \
   -configuration Release \
   -derivedDataPath "$DERIVED_DATA" \
   CODE_SIGN_IDENTITY="$SIGN_IDENTITY" \
@@ -42,7 +48,7 @@ xcodebuild \
   ENABLE_USER_SCRIPT_SANDBOXING=NO \
   build
 
-BUILT_APP="$DERIVED_DATA/Build/Products/Release/Pock.app"
+BUILT_APP="$DERIVED_DATA/Build/Products/Release/Lumi.app"
 if [[ ! -d "$BUILT_APP" ]]; then
   echo "error: built app not found at $BUILT_APP" >&2
   exit 1
@@ -53,6 +59,7 @@ osascript -e 'quit app id "io.github.affectfuturetechnology.lumi"' 2>/dev/null |
 osascript -e 'quit app "Touch Bar"' 2>/dev/null || true
 osascript -e 'quit app "Pock"' 2>/dev/null || true
 pkill -x Pock 2>/dev/null || true
+pkill -x Lumi 2>/dev/null || true
 pkill -f "mediaremote-adapter.pl" 2>/dev/null || true
 sleep 1
 
@@ -64,7 +71,7 @@ if [[ -d "$LEGACY_APP" ]]; then
 fi
 cp -R "$BUILT_APP" "$DEST_APP"
 
-# Brand names; executable stays "Pock"
+# Brand names (the executable is "Lumi")
 PLIST="$DEST_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$PLIST" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $DISPLAY_NAME" "$PLIST"
