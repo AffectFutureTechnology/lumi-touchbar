@@ -44,6 +44,9 @@
 | Claude 桌面端快捷条 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopTouchBarController.swift` | `com.anthropic.claudefordesktop` 前台时：`[ESC] [Dock] [停止(仅生成中)] [新对话 ⌘N] [搜索 ⌘K] [模型·当前模型名] [侧边栏] [设置 ⌘,]`（2026-12-04 按用户要求去掉状态/额度/Code/上下文卡片） |
 | Claude 桌面端状态 | `Lumi/UI/TouchBar/ClaudeDesktop/ClaudeDesktopStatusService.swift` | 辅助功能(AX)只读按钮标签：Stop 按钮=生成中；模型按钮是 AXPopUpButton，中文标签「模型：Opus 5.5 中等」；回复结束触发彩虹跑马灯 |
 | Claude Code 桥接（已停用） | `scripts/install-claude-bridge.sh --uninstall` | 额度面板已删；脚本只保留用于卸载已装进 ~/.claude/settings.json 的 hooks/状态栏 |
+| 屏幕边缘光带 / lumi:// | `RainbowMarqueeEdgeOverlay.swift`（`ScreenEdgeGlowMode` 自动/总是/关闭，键 `aiModule.completionMarquee.screenEdge`，默认自动=没有触控栏时才亮屏幕边缘，菜单栏图标同时变色）、`MarqueeAlerts.handle(url:)` | `lumi://glow?app=&color=&duration=`，Info.plist 注册 `lumi` scheme；命令行 `scripts/lumi-glow`，钩子示例 `docs/claude-code-hooks.md` |
+| 预设导出/导入 | `Preferences.swift` 里的 `LumiPreset` | 白名单：esc/布局键、`aiModule.*`、`NSTouchBarConfig: *`；不含第三方组件设置 |
+| Claude 适配自检 | `ClaudeDesktopStatusService.selfCheckReport()` / `adapterLooksBroken` | 菜单「检查 Claude 桌面端适配…」；前台约 15 秒认不出任何按钮时菜单项出红色「!」 |
 | 应用生命周期与切换 | `Lumi/AppController.swift`、`Lumi/Utilities/HotKey.swift`、`Lumi/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
 | 中英文本地化 | `Lumi/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
 | 图标与品牌素材 | `Lumi/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（内容是 `LumiStatusTemplate.pdf`），暂停版 `lumi-status-paused` 已入库未使用；旧 V3 星环素材仍在 `branding/` |
