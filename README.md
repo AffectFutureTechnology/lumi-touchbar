@@ -1,46 +1,51 @@
 <p align="center">
-  <img src="branding/lumi/readme-banner.png" width="800" alt="Lumi 流光 — Touch Bar & screen-edge glow for macOS"/>
+  <img src="branding/lumi/readme-banner.png" width="840" alt="Lumi 流光 — Quiet edge-glow & AI Touch Bar for macOS"/>
 </p>
 
 <p align="center">
-  <b>AI 回复完、消息来了，用一道安静的流光提醒你。</b><br/>
-  Lumi 流光基于开源项目 <a href="https://github.com/pock/pock">Pock</a> 打造，适配 macOS 15.4+ / 26：<br/>
-  有 Touch Bar 的 Mac 拥有专属 AI 触控栏与边缘流光；没有 Touch Bar 的 Mac 也能通过 GPU 屏幕边缘流光与菜单栏变色获得提醒。
+  <a href="https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest">
+    <img alt="Release" src="https://img.shields.io/github/v/release/AffectFutureTechnology/lumi-touchbar?style=flat-square&color=38BDF8&label=Download"/>
+  </a>
+  <a href="https://github.com/AffectFutureTechnology/lumi-touchbar/actions/workflows/build.yml">
+    <img alt="Build" src="https://img.shields.io/github/actions/workflow/status/AffectFutureTechnology/lumi-touchbar/build.yml?branch=main&style=flat-square&label=CI"/>
+  </a>
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-10.15%2B%20%C2%B7%20tested%20on%2026-111827?style=flat-square&logo=apple"/>
+  <img alt="Arch" src="https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-6366F1?style=flat-square"/>
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-10B981?style=flat-square"/>
 </p>
 
 <p align="center">
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-10.15%2B%20%C2%B7%20tested%20on%2026-111?logo=apple"/>
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white"/>
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-blue"/>
-  <img alt="Language" src="https://img.shields.io/badge/UI-简体中文%20%7C%20English-0aa"/>
+  <a href="https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest"><b>⬇️ 下载最新正式版</b></a> ·
+  <a href="#功能">✨ 功能</a> ·
+  <a href="#终端与-hooks">🔗 终端与 Hooks</a> ·
+  <a href="#安装">📦 安装</a> ·
+  <a href="#隐私">🔒 隐私</a> ·
+  <a href="#english">🌐 English</a>
+</p>
+
+<br/>
+
+<p align="center">
+  <img src="docs/media/lumi-glow.gif" width="840" alt="Lumi 流光动态演示：Claude 暖橙、Antigravity Google 四色、微信与任意应用图标色"/>
 </p>
 
 <p align="center">
-  <a href="#功能">功能</a> ·
-  <a href="#终端与-hooks">终端与 Hooks</a> ·
-  <a href="#安装">安装</a> ·
-  <a href="#使用">使用</a> ·
-  <a href="#隐私">隐私</a> ·
-  <a href="#english">English</a>
-</p>
-
-<p align="center">
-  <img src="docs/media/lumi-glow.gif" width="800" alt="Lumi 流光效果演示：Claude 暖橙、Antigravity Google 四色、微信与任意应用图标色"/>
+  <img src="docs/media/showcase-features.png" width="840" alt="Lumi 流光 Bento 核心功能总览"/>
 </p>
 
 ---
 
 ## 功能
 
-### 🌈 完成提醒流光（支持 Touch Bar + 无触控栏 Mac 屏幕边缘）
-AI 一轮回复结束时（即使应用在后台），自动亮起 6 秒流畅圆角霓虹光带：
-- **分应用品牌配色**：Claude 暖橙流光、Antigravity Google 四色色带、微信绿、彩虹或自定义颜色，支持一键预览。
-- **没有 Touch Bar 也能用**：提供 **屏幕边缘光带**（自动 / 总是（主屏幕）/ 所有屏幕 / 关闭），由 GPU 360° 锥形渐变驱动，四边连续无接缝且近零 CPU 占用；同时菜单栏 Lumi 图标同步变色。
-- **不打扰设计**：默认开启「仅应用在后台时提醒」——人正盯着该应用窗口时不重复闪灯。
+### 🌈 完成提醒流光（Touch Bar & 无触控栏 Mac 通用）
+AI 一轮回复结束时（即使应用在后台），自动亮起 6 秒圆角霓虹光带：
+- **分应用品牌配色**：Claude 暖橙流光、Antigravity Google 四色色带、微信绿、彩虹或自定义颜色，支持一键实机预览。
+- **无触控栏 Mac 原生适配**：内置 **屏幕边缘光带**（自动 / 总是（主屏幕）/ 所有屏幕 / 关闭），由 GPU 360° 锥形渐变驱动，四边无缝流动且近零 CPU 占用；同时菜单栏 Lumi 图标同步变色。
+- **不打扰设计**：默认开启「仅应用在后台时提醒」——人正看着对应窗口时不重复闪灯。
 
 ### 💬 微信与任意应用新消息提醒
-在设置里开启微信提醒，或点 **「＋ 添加应用」** 加入任意 macOS 应用：
-- **自动提取 App 图标主色**：添加时自动从应用图标提取高饱和品牌色作为默认流光色，也可随时在色盘微调。
+在设置中开启微信提醒，或点 **「＋ 添加应用」** 加入任意 macOS 应用：
+- **自动提取 App 图标主色**：添加时自动采样图标高饱和品牌色作为默认流光色，也可随时在色盘微调。
 - **严格只读角标**：只读取 Dock 图标上的未读角标数字变化，绝不读取任何聊天或应用内容；默认关闭。
 
 ### 🤖 AI 应用专属 Touch Bar
@@ -53,19 +58,19 @@ AI 一轮回复结束时（即使应用在后台），自动亮起 6 秒流畅�
 | **ChatGPT / Codex** | 常用快捷操作栏 |
 
 ### 🔗 终端与 Hooks（`lumi://glow`）
-Lumi 注册了 `lumi://glow` URL Scheme，并附带轻量命令行脚本 `scripts/lumi-glow`，可接入 **Claude Code**、**Codex CLI**、Cursor 终端或任何长耗时构建命令：
+Lumi 注册了 `lumi://glow` URL Scheme，并附带轻量命令行脚本 `scripts/lumi-glow`，可一行接入 **Claude Code**、**Codex CLI**、Cursor 终端或任何长耗时构建脚本：
 
 ```bash
-open -g "lumi://glow?app=claude"            # 使用 Claude 配色亮 6 秒
+open -g "lumi://glow?app=claude"              # 使用 Claude 配色亮 6 秒
 open -g "lumi://glow?color=FFD60A&duration=3" # 自定义颜色与时长（1.5–30 秒）
 ```
 
-完整接入示例（Claude Code `Stop` / `Notification` 钩子、Codex `notify` 配置）见 [docs/claude-code-hooks.md](docs/claude-code-hooks.md)。
+完整配置示例（Claude Code `Stop` / `Notification` 钩子、Codex `notify`）见 [docs/claude-code-hooks.md](docs/claude-code-hooks.md)。
 
 ### 🧩 一切都是组件
-- **自由开关**：esc 键、Dock 按钮、各 AI 面板、完成流光都在「组件管理 → AI 组件」中独立开关，即时生效。
+- **自由开关**：esc 键、Dock 按钮、各 AI 面板、完成流光都在「管理组件 → AI 组件」中独立开关，即时生效。
 - **增强版 ESC 键**：四种策略（总是 / 仅指定 App / 除指定 App 外 / 永不显示），支持调整按键宽度。
-- **双击 Control 快捷切换**：在 AI 应用里在「AI 面板 ↔ Dock 栏」之间切换；在其他应用里显示/隐藏 Lumi（隐藏时菜单栏自动切换为暂停图标）。
+- **双击 Control 快捷切换**：在 AI 应用里在「AI 面板 ↔ Dock 栏」之间切换；在其他应用里暂停/恢复 Lumi（暂停时菜单栏自动切换为暂停图标）。
 - **预设导入 / 导出**：一键导出/恢复 ESC 规则、AI 模块和跑马灯配色（`高级 → 预设`）。
 - **Now Playing 修复**：适配 macOS 15.4+ 收紧 MediaRemote 后的空白问题，配合定制版 `now-playing-widget`（集成 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)）恢复歌曲信息与封面。
 - **纯净本地**：完整简体中文 / English 界面，兼容 `.pock` 第三方组件，已移除下线的 AppCenter 遥测。
@@ -76,7 +81,7 @@ open -g "lumi://glow?color=FFD60A&duration=3" # 自定义颜色与时长（1.5�
 
 ### 方式一：直接从 GitHub Releases 下载（推荐，无需 Xcode）
 
-前往右侧 **[Releases 页面](https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest)** 下载最新的 `Lumi-v*.zip`（Apple Silicon & Intel 通用版）：
+前往 **[Releases 页面](https://github.com/AffectFutureTechnology/lumi-touchbar/releases/latest)** 下载最新的 `Lumi-v*.zip`（Apple Silicon & Intel 通用版）：
 
 1. 解压并将 `Lumi.app` 拖入 `/Applications/`。
 2. 因项目未购买苹果付费公证证书（采用免费 ad-hoc 签名），首次打开前请在终端执行一次解除隔离命令：
@@ -87,9 +92,9 @@ open -g "lumi://glow?color=FFD60A&duration=3" # 自定义颜色与时长（1.5�
 
 > **提示**：升级 ad-hoc 签名版本后，如果「辅助功能」失效，在「系统设置 → 隐私与安全性 → 辅助功能」里将 Lumi 移除再重新勾选即可。
 
-### 方式二：从源码编译（开发者 / 自签名持久授权）
+### 方式二：从源码编译（开发者 / 本地证书持久授权）
 
-任意 macOS 10.15+ Mac 均可使用；需要 Xcode 和 CocoaPods，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+任意 macOS 10.15+ Mac 均可编译；需要 Xcode 和 CocoaPods，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ```bash
 git clone https://github.com/AffectFutureTechnology/lumi-touchbar.git
