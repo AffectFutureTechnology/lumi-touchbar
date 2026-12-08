@@ -1,221 +1,119 @@
-<p align="center"><img src="https://pock.app/_nuxt/img/pock-icon-big-sur.53a4c62.png" width="96"/></p>
-<p align="center"><b>Widgets manager for MacBook's Touch Bar</b></p>
-<p align="center">Pock is a free, open-source tool that gives you quick access to your favorite controls and services while maximizing your on-screen real estate</p>
 <p align="center">
-  <img width="800" src="https://pock.app/_nuxt/img/pock_widgets.5cf5510.png"/>
-</p>
-<p align="center">
-  <a href="https://pock.app/download?file=pock_0_9_0__22.zip">Download</a>
-  |
-  <a href="https://github.com/pock/pock">GitHub</a>
-  |
-  <a href="https://www.producthunt.com/posts/pock">ProductHunt</a>
-  |
-  <a href="https://pock.app/docs/catalina">Permissions</a>
-  |
-  <a href="https://github.com/pock/pock/releases/tag/0.9.0-22">Changelog</a>
+  <img src="branding/lumi/readme-banner.png" width="800" alt="Lumi 流光 — Touch Bar enhancement for macOS"/>
 </p>
 
+<p align="center">
+  <b>让 MacBook Touch Bar 重新有用起来。</b><br/>
+  Lumi 流光基于开源项目 <a href="https://github.com/pock/pock">Pock</a> 打造，适配 macOS 15.4+ / 26，<br/>
+  为 AI 编程工具、Now Playing 和日常快捷操作提供专属的 Touch Bar。
+</p>
 
+<p align="center">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-10.15%2B%20%C2%B7%20tested%20on%2026-111?logo=apple"/>
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white"/>
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-blue"/>
+  <img alt="Language" src="https://img.shields.io/badge/UI-简体中文%20%7C%20English-0aa"/>
+</p>
 
+<p align="center">
+  <a href="#功能">功能</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#使用">使用</a> ·
+  <a href="#隐私">隐私</a> ·
+  <a href="#english">English</a>
+</p>
 
-## Thank you!
+---
 
-If you want to support this project, you can [click here](https://paypal.me/pigigaldi)!
-Pock will always be available as free software!
+## 功能
 
+### 🤖 AI 应用专属 Touch Bar
+切到对应应用时自动换上专属面板，切走后恢复原来的组件。
 
+| 应用 | Touch Bar 内容 |
+| --- | --- |
+| **Antigravity / Antigravity IDE** | 上下文用量（≥ 80% 整卡变红）· 当前模型与速度 · 今日 Token 与费用 · Gemini / Claude·GPT 的 5h / 7d 额度与重置倒计时 |
+| **Claude 桌面端** | 停止生成（仅生成中显示）· 新对话 ⌘N · 搜索 ⌘K · 当前模型 · 侧边栏 · 设置 |
+| **ChatGPT / Codex** | 常用快捷操作栏 |
 
-## How to install
+### 🌈 完成提醒跑马灯
+AI 一轮回复结束时（即使应用在后台），Touch Bar 四周亮起 6 秒圆角霓虹光带。
+每个应用可单独配色：Claude 暖橙、Antigravity 四色色带、彩虹或自定义颜色；
+也可以给任意 App 打开「Dock 角标增加即提醒」（如微信，默认关闭）。
 
- 1. Go to the [official website](https://pock.app) and click download.
- 2. Unzip the archive by double-clicking on the file or running `unzip`
- 3. Move the extracted file to `/Applications`
+### ⎋ 增强版 ESC 键
+四种显示策略：总是显示 / 仅指定 App 显示 / 除指定 App 外显示 / 永不显示。
+在原生偏好设置窗口里从正在运行的 App 或 `/Applications` 添加规则，并调整按钮宽度。
 
+### 🎵 Now Playing 修复
+macOS 15.4 起系统收紧了 MediaRemote，原版 Now Playing 会变空白。
+配套组件 [now-playing-widget](https://github.com/pock/now-playing-widget)（定制版）通过
+[mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) 恢复了歌曲信息与封面。
 
+### 🧩 其它
+- 双击 Control 在系统 Touch Bar 与 Lumi 之间干净切换，不闪烁、不残留 `×` 按钮
+- 完整简体中文界面
+- 兼容 Pock 的 `.pock` 组件（Dock、Status、Control Center 等）
+- 移除了原版已下线的 AppCenter 遥测
 
- ## Usage
+## 安装
 
-  1. Open Pock.
+目前需要从源码编译（需要带 Touch Bar 的 MacBook Pro、Xcode 和 CocoaPods）。
 
-  2. Check the menu bar for the newly added Pock icon. You can access Pock and widgets preferences from this menu item.
+```bash
+git clone https://github.com/AffectFutureTechnology/lumi-touchbar.git
+cd lumi-touchbar
+pod install
+./scripts/install.sh
+```
 
-       <small>_(If you don't see Pock in your Touch Bar, go to the `Keyboard` pane in System Preferences and select "Touch Bar shows App Controls", then relaunch Pock)_</small>
+`install.sh` 会以 Release 编译、签名、安装到 `/Applications/Lumi.app` 并启动。
 
+> **签名说明**：脚本默认使用钥匙串里名为 `Touch Bar Local Signing` 的本地代码签名证书，
+> 这样重新编译后「辅助功能」权限不会失效。没有该证书时可以：
+> - 用自己的证书：`POCK_SIGN_IDENTITY="你的证书名" ./scripts/install.sh`
+> - 临时 ad-hoc 签名：`ALLOW_ADHOC=1 ./scripts/install.sh`（每次编译后需重新授权辅助功能）
 
+从官方 Pock 迁移过来时，Lumi 首次启动会**复制**原有偏好与已安装组件，不会改动原 Pock。
 
-## Permissions
+## 使用
 
-To have a flawless experience, please click [here](https://pock.app/docs/catalina) and read all the suggestions carefully.
+1. 打开 Lumi，菜单栏会出现 Lumi 图标，偏好设置与组件管理都在这里。
+2. 在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Lumi（自定义 ESC、Dock 组件、Claude 状态读取需要）。
+3. 如果 Touch Bar 没有出现 Lumi：在「系统设置 → 键盘 → 触控栏设置」中把「触控栏显示」设为「App 控制」，然后重新打开 Lumi。
 
-Pock sends some _anonymous events_ over _AppCenter_ to speed up issues/bugs-catching. If you don't agree with this, then please, don't download it.
-_These events will never be used for marketing purposes since it's not a commercial package_.
+## 隐私
 
-## How to uninstall
+- 不收集、不上传任何数据。
+- Antigravity 面板只**只读**本地统计文件（`accounts_v1.json`、`pricing_ledger_v1.json`），不读取凭据，也不修改 Antigravity。
+- Claude 桌面端状态通过辅助功能只读按钮标签获得，不读取对话内容。
 
-  1. Quit Pock.
+## 致谢
 
-  2. Move Pock app file from`/Applications` to Trash.
-     
-     <small>_(If you don't see the default system controls in your Touch Bar, go to the `Keyboard` preference pane in System Preferences and select "Touch Bar shows App Controls" or configure the system settings based on your needs)_</small>
+- [Pock](https://github.com/pock/pock) 与 PockKit — Pierluigi Galdi 及贡献者
+- [now-playing-widget](https://github.com/pock/now-playing-widget)
+- [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) — ungive
 
+Lumi 是个人维护的非官方分支，与 Pock 原作者无关。
 
+## 许可证
 
-## Widgets
+[MIT](LICENSE.md)，沿用 Pock 原有许可证与版权声明。
 
-<small>Includes five default widgets</small>
+---
 
-##### Dock widget
+## English
 
-Your macOS Dock inside your MacBook's TouchBar, the core widget.
-It comes with fully-functional badge support, so you will not miss any notification.
-More features can be configured in widget settings along with other preferences.
-It now includes multi-window support!
-*Enjoy your screen in full-size every time!*
+**Lumi** is a Touch Bar enhancement for macOS, built on the open-source [Pock](https://github.com/pock/pock) widget manager and updated for macOS 15.4+ / 26.
 
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_dock_widget.6c84647.png"/>
-</div>
-<div align="left" style="margin-top:6px">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_app_expose.122ed53.png"/>
-</div>
+- **Context-aware AI Touch Bars** — dedicated panels for Antigravity (context usage, model & speed, today's tokens/cost, 5h/7d quotas with live reset countdowns), Claude Desktop (stop, new chat, search, model, sidebar, settings) and ChatGPT / Codex.
+- **Completion marquee** — a 6-second neon edge glow around the Touch Bar when an AI reply finishes, even in the background; per-app colours, plus optional Dock-badge alerts for any app.
+- **Smarter Esc key** — always / only in chosen apps / everywhere except chosen apps / never, with a native settings window.
+- **Now Playing fixed** for macOS 15.4+ via [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
+- Clean double-Control toggle between the system Touch Bar and Lumi, full Simplified Chinese UI, compatible with existing `.pock` widgets, AppCenter telemetry removed.
 
+**Build:** `pod install && ./scripts/install.sh` (needs a Touch Bar MacBook Pro, Xcode and CocoaPods). Set `POCK_SIGN_IDENTITY` to your own code-signing certificate, or `ALLOW_ADHOC=1` for ad-hoc signing (Accessibility permission must then be re-granted after each build).
 
+**Privacy:** no telemetry. AI panels only read local, non-sensitive stats files and accessibility labels; no credentials or conversation content are read.
 
-##### Now Playing widget
-
-Media information at a glance with gestures for media controls included.
-
-| Gesture     | Action            |
-| ----------- | :---------------- |
-| tap         | toggle play/pause |
-| swipe left  | previous song     |
-| swipe right | next song         |
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_now_playing_widget.fb1e8cf.png"/>
-</div>
-
-
-
-##### ESC widget
-
-A handy ESC button is there, just in case, so you don't have to hide Pock to access the system one.
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_esc_widget.03f476d.png"/>
-</div>
-
-
-
-##### Status widget
-
-Always keep an eye on system information, like what time it is, or maybe WiFi status or Battery status. Configure Status items from settings.
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_status_widget.33efaa7.png"/>
-</div>
-
-
-
-##### Control Center widget
-
-Change screen brightness or system volume with easy controls.
-Long press or slide on control center item to invoke sliders.
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_control_center_widget.3ab93ea.png"/>
-</div>
-
-
-
-##### Weather widget
-
-Stay updated with the latest weather forecast for your location, displayed directly into your Touch Bar.
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_weather_widget.584df8f.png"/>
-</div>
-
-
-
-##### More...
-
-More widgets are coming!
-Keep search for #pock on social media to be updated on future widgets releases!
-
-<div align="left">
-  <img width="500" src="https://pock.app/_nuxt/img/pock_more_widget.b8c7aa2.png"/>
-</div>
-
-
-
-## Preferences
-
-You can adjust Pock and widgets settings to reflects your specific needs. You can access these panes from the **Preferences…** and **Manage Widgets…** menu items.
-
-<div display="float">
-  <img width="262" src="https://pock.app/_nuxt/img/preference_general.f5f55b1.png"/>
-  <img width="262" src="https://pock.app/_nuxt/img/preference_nowplaying_widget.4cfa367.png"/>
-  <img width="262" src="https://pock.app/_nuxt/img/preference_dock_widget.b2bb413.png"/>
-</div>
-
-
-
-## Customize
-
-You can customize the position of the widgets in the Touch Bar from the **Customize Pock…** menu item.
-
-<div align="left">
-  <img src="https://pock.app/_nuxt/img/pock_customize.25172d4.png"/>
-</div>
-
-
-
-## Developers
-
-Do you want to build a custom widget for **Pock**? Consult [**PockKit**](https://pock.app/docs) documentation to know-how!
-
-
-<div align="center">
-  <img width="260" src="https://pock.app/_nuxt/img/xcode12_plus_pockkit.68788ac.png"/>
-</div>
-
-
-## Contributions
-
-Please look at the [Contributing](https://github.com/pock/pock/blob/master/CONTRIBUTING.md) file to know the guidelines needed to submit an issue or a pull request.
-
-
-
-## Dependencies
-
-* [TinyConstraints](https://github.com/roberthein/TinyConstraints)
-* [Magnet](https://github.com/Clipy)
-* [Zip](https://github.com/marmelroy/Zip)
-
-
-
-## Special mentions
-
-* [BrokenSt0rm](https://twitter.com/BrokenSt0rm) - Thanks for [openweather-proxy-rs](https://github.com/BrokenSt0rm/openweather-proxy-rs).
-* [sveinbjornt](https://github.com/sveinbjornt/) - Thanks for [STPrivilegedTask](https://github.com/sveinbjornt/STPrivilegedTask).
-* [boyvanamstel](https://gist.github.com/boyvanamstel/1409312) - Great sample of an _Objective-C_ class to loop through startup items.
-* [Minebomber](https://stackoverflow.com/a/36115210) - Beautiful idea on how to retrieve additional information from Dock icons.
-
-
-
-## Translated READMEs
-
-🇺🇸 [English](README.md)
-🇨🇳 [中文](.github/readmes/README.cn.md)
-🇯🇵 [日本語](.github/readmes/README.ja.md)
-🇹🇷 [Türkçe](.github/readmes/README.tr.md)
-
-<small>* Some translations may be different or incomplete</small>.
-
-
-
-## License
-
-Under MIT license. See [LICENSE](LICENSE) file for further information.
+Unofficial fork, not affiliated with the Pock authors. MIT licensed.
