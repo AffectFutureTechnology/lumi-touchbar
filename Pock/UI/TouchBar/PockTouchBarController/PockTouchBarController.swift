@@ -210,6 +210,26 @@ internal class PockTouchBarController: PKTouchBarMouseController {
 		nav.push(controller)
 	}
 
+	/// Double-ctrl while an app with its own AI bar (Claude, Antigravity, ...) is in front:
+	/// switches between that bar and the Dock bar instead of hiding Lumi altogether.
+	/// Returns false when the frontmost app has no AI bar, so the shortcut keeps its old meaning.
+	internal func toggleAIOverlayFromShortcut() -> Bool {
+		guard !AppController.shared.isLocked,
+			  AIModuleRegistry.shared.overlayModule(for: lastFrontmostBundleIdentifier) != nil else {
+			return false
+		}
+		if activeAIOverlayController != nil {
+			temporarilyDismissAntigravityQuotaPanel()
+			return true
+		}
+		if isAIOverlayTemporarilyDismissed {
+			isAIOverlayTemporarilyDismissed = false
+			syncAntigravityQuotaPanel()
+			return true
+		}
+		return false
+	}
+
 	private func temporarilyDismissAntigravityQuotaPanel() {
 		isAIOverlayTemporarilyDismissed = true
 		dismissAntigravityQuotaPanel()

@@ -192,6 +192,15 @@ internal class AppController: NSResponder {
 	}
 
 	/// Toggle
+	/// Double-ctrl: in apps with an AI bar it flips between that bar and the Dock bar;
+	/// elsewhere it hides / shows Lumi as before.
+	@objc private func didPressDoubleControl() {
+		if !isHiddenByUser, pockTouchBarController?.toggleAIOverlayFromShortcut() == true {
+			return
+		}
+		toggleVisibility()
+	}
+
 	@objc internal func toggleVisibility() {
 		if isVisible {
 			isHiddenByUser = true
@@ -223,7 +232,7 @@ internal class AppController: NSResponder {
 
 	/// Register double `ctrl` hotkey
 	private func registerDoubleControlHotKey() {
-		doubleCtrlHotKey = HotKey(key: .control, double: true, target: self, selector: #selector(toggleVisibility))
+		doubleCtrlHotKey = HotKey(key: .control, double: true, target: self, selector: #selector(didPressDoubleControl))
 	}
 	
 	// MARK: Show messages panel to inform users about certain situations
