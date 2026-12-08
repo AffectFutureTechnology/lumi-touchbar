@@ -38,8 +38,15 @@
 
 ### 🌈 完成提醒跑马灯
 AI 一轮回复结束时（即使应用在后台），Touch Bar 四周亮起 6 秒圆角霓虹光带。
-每个应用可单独配色：Claude 暖橙、Antigravity 四色色带、彩虹或自定义颜色；
-也可以给任意 App 打开「Dock 角标增加即提醒」（如微信，默认关闭）。
+每个应用可单独配色：Claude 暖橙、Antigravity 四色色带、彩虹或自定义颜色，带一键预览。
+
+### 💬 新消息提醒
+微信或任何你用「＋ 添加应用」加入的 App，Dock 图标出现未读角标或数字变大时，
+Touch Bar 亮起你给它设定的颜色。只读取角标数字，不读取任何消息内容；默认关闭。
+
+### 🧩 一切都是组件
+esc 键、Dock 按钮、各个 AI 面板、完成提醒都在「组件管理 → 组件」里单独开关，改完立即生效。
+用快捷键切换的话可以直接关掉 Dock 按钮；只在写代码时用 esc 的话，可以让它只在终端、编辑器里出现。
 
 ### ⎋ 增强版 ESC 键
 四种显示策略：总是显示 / 仅指定 App 显示 / 除指定 App 外显示 / 永不显示。
@@ -51,7 +58,7 @@ macOS 15.4 起系统收紧了 MediaRemote，原版 Now Playing 会变空白。
 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) 恢复了歌曲信息与封面。
 
 ### 🧩 其它
-- 双击 Control 在系统 Touch Bar 与 Lumi 之间干净切换，不闪烁、不残留 `×` 按钮
+- 双击 Control：在 Claude、Antigravity、ChatGPT 等 AI 应用里，在 AI 面板和 Dock 栏之间来回切换；在其他应用里显示 / 隐藏 Lumi
 - 完整简体中文界面
 - 兼容 Pock 的 `.pock` 组件（Dock、Status、Control Center 等）
 - 移除了原版已下线的 AppCenter 遥测
@@ -80,13 +87,16 @@ pod install
 
 1. 打开 Lumi，菜单栏会出现 Lumi 图标，偏好设置与组件管理都在这里。
 2. 在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Lumi（自定义 ESC、Dock 组件、Claude 状态读取需要）。
-3. 如果 Touch Bar 没有出现 Lumi：在「系统设置 → 键盘 → 触控栏设置」中把「触控栏显示」设为「App 控制」，然后重新打开 Lumi。
+3. 在「组件管理」里按需开关 esc 键、Dock 按钮、各 AI 面板和完成提醒；完成提醒页可以给每个应用选颜色，或用「＋ 添加应用」加入新的提醒对象。
+4. 双击 Control 切换 AI 面板 / Dock 栏（AI 应用里），或显示 / 隐藏 Lumi（其他应用里）。
+5. 如果 Touch Bar 没有出现 Lumi：在「系统设置 → 键盘 → 触控栏设置」中把「触控栏显示」设为「App 控制」，然后重新打开 Lumi。
 
 ## 隐私
 
 - 不收集、不上传任何数据。
 - Antigravity 面板只**只读**本地统计文件（`accounts_v1.json`、`pricing_ledger_v1.json`），不读取凭据，也不修改 Antigravity。
 - Claude 桌面端状态通过辅助功能只读按钮标签获得，不读取对话内容。
+- 新消息提醒只读取 Dock 图标上的未读数字，不读取任何应用里的内容。
 
 ## 致谢
 
@@ -107,10 +117,12 @@ Lumi 是个人维护的非官方分支，与 Pock 原作者无关。
 **Lumi** is a Touch Bar enhancement for macOS, built on the open-source [Pock](https://github.com/pock/pock) widget manager and updated for macOS 15.4+ / 26.
 
 - **Context-aware AI Touch Bars** — dedicated panels for Antigravity (context usage, model & speed, today's tokens/cost, 5h/7d quotas with live reset countdowns), Claude Desktop (stop, new chat, search, model, sidebar, settings) and ChatGPT / Codex.
-- **Completion marquee** — a 6-second neon edge glow around the Touch Bar when an AI reply finishes, even in the background; per-app colours, plus optional Dock-badge alerts for any app.
+- **Completion marquee** — a 6-second neon edge glow around the Touch Bar when an AI reply finishes, even in the background; per-app colours (brand / rainbow / custom) with live preview.
+- **New-message alerts** — WeChat, or any app you add with "+", lights the Touch Bar in its own colour when its Dock badge appears or goes up. Only the badge number is read.
+- **Everything is a component** — the Esc key, the Dock button, each AI panel and the alerts are switched on or off individually in the widgets manager.
 - **Smarter Esc key** — always / only in chosen apps / everywhere except chosen apps / never, with a native settings window.
 - **Now Playing fixed** for macOS 15.4+ via [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
-- Clean double-Control toggle between the system Touch Bar and Lumi, full Simplified Chinese UI, compatible with existing `.pock` widgets, AppCenter telemetry removed.
+- Double-Control flips between the AI panel and the Dock bar inside AI apps, and shows / hides Lumi elsewhere; full Simplified Chinese UI, compatible with existing `.pock` widgets, AppCenter telemetry removed.
 
 **Build:** `pod install && ./scripts/install.sh` (needs a Touch Bar MacBook Pro, Xcode and CocoaPods). Set `POCK_SIGN_IDENTITY` to your own code-signing certificate, or `ALLOW_ADHOC=1` for ad-hoc signing (Accessibility permission must then be re-granted after each build).
 
