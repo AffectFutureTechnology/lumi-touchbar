@@ -12,10 +12,39 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 	/// MenuBar item and menu
 	private let mainBarItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-	private let mainBarMenu = NSMenu(title: "Pock")
+	private let mainBarMenu = NSMenu(title: "Lumi")
 	
 	private var preferencesMenuItem: NSMenuBadgeItem!
 	private var manageWidgetsMenuItem: NSMenuBadgeItem!
+
+	func applicationWillFinishLaunching(_ notification: Notification) {
+		migrateFromLegacyPockIfNeeded()
+	}
+
+	/// One-time import of settings and widgets from the old shared Pock bundle ID / folder,
+	/// so Lumi no longer depends on files an official Pock uninstall would wipe. Copies, never moves.
+	private func migrateFromLegacyPockIfNeeded() {
+		let legacyID = "com.pigigaldi.pock"
+		let defaults = UserDefaults.standard
+		let doneKey = "lumi.didMigrateFromPock"
+		guard let id = Bundle.main.bundleIdentifier, id != legacyID, !defaults.bool(forKey: doneKey) else { return }
+		if let legacy = defaults.persistentDomain(forName: legacyID) {
+			let current = defaults.persistentDomain(forName: id) ?? [:]
+			defaults.setPersistentDomain(legacy.merging(current) { _, new in new }, forName: id)
+		}
+		let fm = FileManager.default
+		let legacyWidgets = (kWidgetsPathURL.deletingLastPathComponent().deletingLastPathComponent()
+			.appendingPathComponent("Pock/Widgets")).path
+		do {
+			if !fm.fileExists(atPath: kWidgetsPath), fm.fileExists(atPath: legacyWidgets) {
+				try fm.createDirectory(at: kWidgetsPathURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+				try fm.copyItem(atPath: legacyWidgets, toPath: kWidgetsPath)
+			}
+			defaults.set(true, forKey: doneKey)
+		} catch {
+			NSLog("[Lumi] Widgets migration from Pock failed: \(error.localizedDescription)")
+		}
+	}
 
 	func applicationDidFinishLaunching(_ aNotification: Notification) {
 		/// Set Roger allowed log levels

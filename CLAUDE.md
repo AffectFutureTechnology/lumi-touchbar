@@ -1,6 +1,6 @@
 # CLAUDE.md — Touch Bar (Custom Pock) 主程序开发上下文
 
-本仓库是用户定制版 Touch Bar 主程序（基于 `pock/pock`，分支 `custom`，上游 remote 为 `upstream`），编译后安装为 `/Applications/Touch Bar.app`（`CFBundleDisplayName = "Touch Bar"`，`CFBundleIdentifier = "com.pigigaldi.pock"`，与官方 Pock 共享偏好设置与 `~/Library/Application Support/Pock/Widgets/`）。
+本仓库是用户定制版 Touch Bar 主程序（基于 `pock/pock`，分支 `custom`，上游 remote 为 `upstream`），品牌名 **Lumi 流光**，编译后安装为 `/Applications/Lumi.app`（`CFBundleDisplayName = "Lumi 流光"`，`CFBundleIdentifier = "io.github.affectfuturetechnology.lumi"`，组件目录 `~/Library/Application Support/Lumi/Widgets/`）。2026-12-08 起不再与官方 Pock 共用 Bundle ID；首次启动由 `AppDelegate.migrateFromLegacyPockIfNeeded()` 从 `com.pigigaldi.pock` 偏好与 `Application Support/Pock/Widgets` **复制**迁移（标记键 `lumi.didMigrateFromPock`）。可执行文件与 Xcode target 仍叫 `Pock`。
 
 > 配套的 Now Playing 组件仓库位于同级目录 `../now-playing-widget/`。
 
@@ -14,10 +14,10 @@
 
 脚本会自动完成：
 1. 以 `Release` 配置通过 `xcodebuild` 编译 `Pock.xcworkspace`（`-derivedDataPath` 默认为 `~/Library/Caches/TouchBarBuild/pock`，避免污染 OneDrive 同步目录）。
-2. 退出运行中的 `Touch Bar` / `Pock` 及 `mediaremote-adapter.pl`。
-3. 复制到 `/Applications/Touch Bar.app` 并写入 `CFBundleDisplayName = Touch Bar`。
+2. 退出运行中的 `Lumi` / `Touch Bar` / `Pock` 及 `mediaremote-adapter.pl`。
+3. 复制到 `/Applications/Lumi.app` 并写入 `CFBundleDisplayName = Lumi 流光`；旧的 `/Applications/Touch Bar.app` 会被移到废纸篓。
 4. 使用钥匙串中的持久化本地签名证书 **`Touch Bar Local Signing`** 签名（保证重编后 macOS「辅助功能」权限不失效；勿随意改回 `-` ad-hoc 签名）。
-5. 自动重启 `/Applications/Touch Bar.app`。
+5. 自动启动 `/Applications/Lumi.app`。
 
 ### 依赖管理（CocoaPods）
 - 本机 CocoaPods 安装在系统 Ruby 2.6 下，若修改 `Podfile` 需运行：

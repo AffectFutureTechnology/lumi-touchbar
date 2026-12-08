@@ -23,7 +23,7 @@ private var kApplicationSupportPockFolder: String {
 	} else {
 		prefix = FileManager.default.homeDirectoryForCurrentUser.path + "/Library/Application Support"
 	}
-	return prefix + "/Pock"
+	return prefix + "/Lumi"
 }
 internal let kWidgetsPath: String = kApplicationSupportPockFolder + "/Widgets"
 internal let kWidgetsPathURL: URL = URL(fileURLWithPath: kWidgetsPath)

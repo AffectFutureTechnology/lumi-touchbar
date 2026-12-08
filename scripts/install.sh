@@ -2,7 +2,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="Touch Bar"
+APP_NAME="Lumi"
+DISPLAY_NAME="Lumi 流光"
+LEGACY_APP="/Applications/Touch Bar.app"
 DEST_APP="/Applications/${APP_NAME}.app"
 DERIVED_DATA="${DERIVED_DATA_PATH:-$HOME/Library/Caches/TouchBarBuild/pock}"
 
@@ -21,7 +23,7 @@ if [[ "$SIGN_IDENTITY" != "-" ]] && \
   fi
 fi
 
-echo "==> Building Pock (Release), signing with: $SIGN_IDENTITY"
+echo "==> Building Lumi (Release), signing with: $SIGN_IDENTITY"
 # Let Xcode sign every target (app, Relaunch, QLPockWidget, Pods frameworks)
 # with the local certificate and each target's own entitlements.
 # Hardened runtime stays off (as with the previous re-sign): third-party .pock widgets run
@@ -46,7 +48,8 @@ if [[ ! -d "$BUILT_APP" ]]; then
   exit 1
 fi
 
-echo "==> Quitting running Pock / Touch Bar instances..."
+echo "==> Quitting running Lumi / Touch Bar / Pock instances..."
+osascript -e 'quit app id "io.github.affectfuturetechnology.lumi"' 2>/dev/null || true
 osascript -e 'quit app "Touch Bar"' 2>/dev/null || true
 osascript -e 'quit app "Pock"' 2>/dev/null || true
 pkill -x Pock 2>/dev/null || true
@@ -55,11 +58,17 @@ sleep 1
 
 echo "==> Installing to $DEST_APP..."
 rm -rf "$DEST_APP"
+# Old build of this fork (pre-rename, shared Pock bundle ID): replaced by Lumi.app; moved to Trash, not deleted.
+if [[ -d "$LEGACY_APP" ]]; then
+  mv "$LEGACY_APP" "$HOME/.Trash/Touch Bar $(date +%Y%m%d-%H%M%S).app"
+fi
 cp -R "$BUILT_APP" "$DEST_APP"
 
-# Set display name to "Touch Bar" while keeping bundle identifier & executable intact
-/usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$DEST_APP/Contents/Info.plist" 2>/dev/null || true
-/usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_NAME" "$DEST_APP/Contents/Info.plist"
+# Brand names; executable stays "Pock"
+PLIST="$DEST_APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$PLIST" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $DISPLAY_NAME" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$PLIST"
 
 # Info.plist changed after the build: re-seal only the outer bundle, keeping the
 # entitlements / hardened runtime flags Xcode applied. No --deep: nested code is

@@ -12,13 +12,13 @@
 "base.widget" = "widget";
 
 // MARK: General
-"general.welcome-to-pock" = "Welcome to Pock";
+"general.welcome-to-pock" = "Welcome to Lumi";
 "general.pock-widgets-manager" = "Widgets manager for MacBook's Touch Bar";
 
 // MARK: MainBarMenu
 // General
 "menu.general" = "General";
-"menu.about" = "About Pock";
+"menu.about" = "About Lumi";
 "menu.preferences" = "Preferences…";
 // Widgets
 "menu.widgets" = "Widgets";
@@ -26,7 +26,7 @@
 "menu.widgets.install-widget" = "Install widget…";
 // Customisation
 "menu.customization" = "Customisation";
-"menu.customization.pock" = "Customize Pock…";
+"menu.customization.pock" = "Customize Lumi…";
 "menu.customization.control-strip" = "Customize Control Strip…";
 "menu.customization.escape-key" = "Escape Key Settings…";
 // AI Tools
@@ -60,19 +60,19 @@
 "menu.advanced" = "Advanced";
 "menu.advanced.re-install-default-widgets" = "Re-install default widgets…";
 "menu.advanced.open-widgets-folder" = "Open widgets folder…";
-"menu.advanced.reload_pock" = "Reload Pock…";
-"menu.advanced.relaunch_pock" = "Relaunch Pock…";
+"menu.advanced.reload_pock" = "Reload Lumi…";
+"menu.advanced.relaunch_pock" = "Relaunch Lumi…";
 "menu.advanced.reload_touchbar" = "Reload Control Strip…";
 "menu.advanced.relaunch_touchbar" = "Relaunch Touch Bar…";
 "menu.developers" = "Developers";
 "menu.advanced.show_debug_console" = "Show debug console…";
 // Quit
 "menu.goodbye" = "Goodbye";
-"menu.quit" = "Quit Pock";
+"menu.quit" = "Quit Lumi";
 
 // MARK: Onboard Screen
 "onboard.title" = "Get the Most Out of Your MacBook Pro Touch Bar";
-"onboard.body" = "Pock comes with default widgets that let you access the most essential information and functionality of your frequently used controls and services.";
+"onboard.body" = "Lumi comes with default widgets that let you access the most essential information and functionality of your frequently used controls and services.";
 "onboard.footer" = "Follow the instructions in the Touch Bar to install default widgets";
 "onboard.open-preferences" = "Open Preferences…";
 "onboard.continue-with-default-settings" = "Continue with default settings";
@@ -88,9 +88,9 @@
 "preferences.layout.title" = "Layout";
 
 "preferences.double-control.title" = "Switch to default Touch Bar";
-"preferences.double-control.desc" = "Double press `^Control` key to toggle between Pock and System Touch Bar.";
+"preferences.double-control.desc" = "Double press `^Control` key to toggle between Lumi and System Touch Bar.";
 "preferences.default-touchbar.shows" = "Default Touch Bar shows:";
-"preferences.default-touchbar.desc" = "To work properly, Pock may override the default Touch Bar preferences.
+"preferences.default-touchbar.desc" = "To work properly, Lumi may override the default Touch Bar preferences.
 You can always configure default settings from `System Preferences > Keyboard` to adapt the Touch Bar to your needs.";
 
 "preferences.cursor-options.title" = "Cursor options";
@@ -100,9 +100,9 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "preferences.updates.check-for-updates-once-a-day" = "Check for updates once a day";
 
 "preferences.updates.already-on-latest-version.title" = "Installed version: %@";
-"preferences.updates.already-on-latest-version.message" = "Pock is already running on latest version.";
+"preferences.updates.already-on-latest-version.message" = "Lumi is already running on latest version.";
 "preferences.updates.new-version-available.title" = "A new version is available";
-"preferences.updates.new-version-available.message" = "Would you like to update Pock from version %@ to version %@?";
+"preferences.updates.new-version-available.message" = "Would you like to update Lumi from version %@ to version %@?";
 
 // MARK: Layout Style
 "layout-style.show-control-strip" = "Show Control Strip";
@@ -125,14 +125,14 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "widgets-manager.list.title" = "Widgets Manager";
 "widgets-manager.list.select-widget" = "Select a widget from the list";
 "widgets-manager.list.will-be-updated" = "\"%@\" widget will be updated";
-"widgets-manager.list.did-update" = "\"%@\" widget updated.\nReload Pock to refresh.";
+"widgets-manager.list.did-update" = "\"%@\" widget updated.\nReload Lumi to refresh.";
 "widgets-manager.loading-preferences" = "Loading Preferences…";
 "widgets-manager.list.no-preferences" = "This widget has no preferences";
 "widgets-manager.list.reset-preferences" = "Reset preferences to default values";
 
 // MARK: Empty Touch Bar
 "widgets.defaults.tap-to-install" = "Tap to install default widgets…";
-"widgets.empty.add-widgets-to-pock" = "Tap to add widgets to Pock…";
+"widgets.empty.add-widgets-to-pock" = "Tap to add widgets to Lumi…";
 
 // MARK: Widget Install/Update
 
@@ -140,7 +140,7 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "widget.install.default.body" = "Would you like to install default widgets?";
 
 "widget.installing.default.body" = "Processed: %d/%d";
-"widget.installed.default.success.body" = "Default widgets was installed successfully!\nClick on `Relaunch` to relaunch Pock and enjoy your shiny-new Touch Bar!";
+"widget.installed.default.success.body" = "Default widgets was installed successfully!\nClick on `Relaunch` to relaunch Lumi and enjoy your shiny-new Touch Bar!";
 
 "widget.install.drag-here.title" = "Install new widget";
 "widget.install.drag-here.body" = "Drag & Drop widget file inside this dialog, or click the `Choose…` button to pick up the file.";
@@ -174,13 +174,13 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "widget.error.body" = "An error occured during the process.\n\n%@";
 
 "widget.remove.success.title" = "Widget successfully removed!";
-"widget.remove.success.body" = "Great, %@ widget was completely removed.\nClick on `Relaunch` to relaunch Pock.";
+"widget.remove.success.body" = "Great, %@ widget was completely removed.\nClick on `Relaunch` to relaunch Lumi.";
 
 "widget.install.success.title" = "What a success!";
-"widget.install.success.body" = "Congratulations, %@ widget is now ready to be added to the Touch Bar.\nReload Pock and then click on `Customize Pock…` option to personalize your widgets experience.";
+"widget.install.success.body" = "Congratulations, %@ widget is now ready to be added to the Touch Bar.\nReload Lumi and then click on `Customize Lumi…` option to personalize your widgets experience.";
 
 "widget.update.success.title" = "Done!";
-"widget.update.success.body" = "Congratulations, %@ widget is now updated to the latest version.\nClick on `Relaunch` to relaunch Pock.";
+"widget.update.success.body" = "Congratulations, %@ widget is now updated to the latest version.\nClick on `Relaunch` to relaunch Lumi.";
 
 // MARK: Actions
 "general.action.cancel" = "Cancel";
@@ -209,7 +209,7 @@ You can always configure default settings from `System Preferences > Keyboard` t
 "error.updater.invalid-endpoint-url" = "Invalid URL.";
 "error.updater.response-error" = "Invalid response from the server: %@";
 "error.updater.parsing-error" = "Invalid response data.";
-"error.updater.invalid-core-version" = "A new version for this widget is available, but your version of Pock is not supported. Please, update to the minimum supported version (%@) to install this widget's version.";
+"error.updater.invalid-core-version" = "A new version for this widget is available, but your version of Lumi is not supported. Please, update to the minimum supported version (%@) to install this widget's version.";
 
 "error.downloader.invalid-file-url" = "Can't find requested file on remote server.";
 "error.downloader.response-error" = "Can't request file. Server response: %@";
