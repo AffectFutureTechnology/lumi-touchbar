@@ -1,28 +1,122 @@
-# Unsigned CI build. Release builds are signed locally (scripts/install.sh) because
-# the project has no Developer ID certificate yet, so this only proves the tree compiles.
-name: Build
+# Builds a Universal (arm64 + x86_64) ad-hoc signed Release of Lumi.
+# - On push/PR to main: uploads Lumi-ci.zip as a workflow artifact.
+# - On tag push (v*): publishes a GitHub Release with Lumi-<tag>.zip and .sha256.
+#
+# Ad-hoc signing ("-") lets both Apple Silicon and Intel Macs launch the app after
+# removing the Gatekeeper quarantine attribute (`xattr -cr /Applications/Lumi.app`).
+name: Build & Release
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
       - name: pod install
         run: pod install
-      - name: Build (Release, unsigned)
+
+      - name: Build Lumi (Release, Universal, ad-hoc signed)
         run: |
-          set -o pipefail
-          xcodebuild -workspace Lumi.xcworkspace -scheme Lumi -configuration Release \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
-      - name: Zip app
-        run: ditto -c -k --keepParent build/Build/Products/Release/Lumi.app Lumi-unsigned.zip
+          set -euo pipefail
+          xcodebuild \
+            -workspace Lumi.xcworkspace \
+            -scheme Lumi \
+            -configuration Release \
+            -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
+            ENABLE_HARDENED_RUNTIME=NO \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build | tail -n 60
+
+      - name: Seal & package Lumi.app
+        id: pkg
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release/Lumi.app"
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Lumi 流光" "$APP/Contents/Info.plist"
+          codesign --force --timestamp=none \
+            --preserve-metadata=identifier,entitlements,requirements,flags,runtime \
+            --sign - "$APP"
+          codesign --verify --strict "$APP"
+
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            LABEL="${GITHUB_REF_NAME}"
+          else
+            LABEL="ci-${GITHUB_SHA::7}"
+          fi
+          ZIP="Lumi-${LABEL}.zip"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          shasum -a 256 "$ZIP" > "${ZIP}.sha256"
+          cat "${ZIP}.sha256"
+          echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
+          echo "sha=${ZIP}.sha256" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: Lumi-unsigned
-          path: Lumi-unsigned.zip
+          name: ${{ steps.pkg.outputs.zip }}
+          path: |
+            ${{ steps.pkg.outputs.zip }}
+            ${{ steps.pkg.outputs.sha }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          ZIP="${{ steps.pkg.outputs.zip }}"
+          SHA="${{ steps.pkg.outputs.sha }}"
+          cat > release-notes.md <<'EOF'
+          ## Lumi 流光 — 预编译下载（Apple Silicon & Intel 通用版）
+
+          ### 下载与安装（两步）
+          1. 下载下方 **`Lumi-*.zip`**，解压后把 `Lumi.app` 拖入 `/Applications/`。
+          2. 由于本项目未购买苹果付费公证证书（采用免费 ad-hoc 签名），首次打开前请在终端执行一次解除隔离命令：
+             ```bash
+             xattr -cr /Applications/Lumi.app
+             open /Applications/Lumi.app
+             ```
+          3. 打开后在「系统设置 → 隐私与安全性 → 辅助功能」中勾选 **Lumi**（自定义 ESC、Dock 组件、Claude 状态读取、Dock 角标提醒需要）。
+
+          > 如果你希望以后每次更新/自编都不掉「辅助功能」权限，推荐按 [CONTRIBUTING.md](CONTRIBUTING.md) 用本地自签名证书源码编译。
+
+          ---
+
+          ### Highlights / 核心亮点
+          - **Touch Bar & 无触控栏 Mac 通用**：支持 GPU 360° 锥形屏幕边缘流光（自动 / 主屏 / 所有屏幕）+ 菜单栏同步变色。
+          - **分应用品牌流光 & 自动取色**：Claude 暖橙、Antigravity Google 四色、微信绿，以及「＋ 添加应用」自动提取 App 图标主色。
+          - **后台才提醒**：默认开启「仅应用在后台时提醒」，减少前台打扰。
+          - **终端与 Agent Hooks**：内置 `lumi://glow` 协议与 `scripts/lumi-glow`，支持 Claude Code / Codex CLI 钩子。
+          - **AI 专属 Touch Bar**：Antigravity 额度/上下文面板、Claude 桌面端快捷条（含适配自检）、ChatGPT / Codex 快捷条。
+          - **预设导入导出 & 暂停图标**：一键导出/恢复配置，双击 Control 暂停时菜单栏自动切为暂停图标。
+
+          ### English Quick Install
+          Unzip `Lumi-*.zip`, move `Lumi.app` to `/Applications/`, then run once in Terminal to clear Gatekeeper quarantine (ad-hoc signed universal build):
+          ```bash
+          xattr -cr /Applications/Lumi.app && open /Applications/Lumi.app
+          ```
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" "$SHA" --clobber
+          else
+            gh release create "$TAG" "$ZIP" "$SHA" \
+              --title "Lumi 流光 ${TAG}" \
+              --notes-file release-notes.md
+          fi
