@@ -254,3 +254,23 @@ You can always configure default settings from `System Preferences > Keyboard` t
 // MARK: Antigravity Quota
 "antigravity.quota.no-data" = "Antigravity quota not synced (tap to refresh)";
 "antigravity.quota.today" = "Today";
+
+/* Screen edge glow / presets / Claude self-check */
+"ai-module.completion-marquee.screen-edge" = "Screen edge glow";
+"ai-module.completion-marquee.screen-edge.auto" = "Auto (no Touch Bar)";
+"ai-module.completion-marquee.screen-edge.always" = "Always";
+"ai-module.completion-marquee.screen-edge.off" = "Off";
+"menu.advanced.presets" = "Presets";
+"menu.advanced.export-preset" = "Export Preset…";
+"menu.advanced.import-preset" = "Import Preset…";
+"preset.imported" = "Imported %d settings";
+"preset.invalid" = "This isn't a Lumi preset file";
+"menu.ai-tools.claude-self-check" = "Check Claude Desktop Support…";
+"claude-self-check.title" = "Claude Desktop self-check";
+"claude-self-check.accessibility" = "Lumi has Accessibility permission";
+"claude-self-check.running" = "Claude Desktop is running";
+"claude-self-check.window" = "Claude's window is readable";
+"claude-self-check.buttons" = "Buttons found in the window";
+"claude-self-check.model" = "Model picker recognized";
+"claude-self-check.actions" = "Action buttons recognized";
+"claude-self-check.note" = "Open a chat for a more accurate result. A ❌ usually means a Claude update changed its labels; the Touch Bar falls back to keyboard shortcuts.";

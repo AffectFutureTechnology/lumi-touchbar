@@ -16,6 +16,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 	
 	private var preferencesMenuItem: NSMenuBadgeItem!
 	private var manageWidgetsMenuItem: NSMenuBadgeItem!
+	private var claudeSelfCheckMenuItem: NSMenuBadgeItem!
 
 	func applicationWillFinishLaunching(_ notification: Notification) {
 		migrateFromLegacyPockIfNeeded()
@@ -77,6 +78,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 		/// Register for notifications
 		NotificationCenter.default.addObserver(self, selector: #selector(updateMenuItemsAfterLatestVersionsFetch), name: .didFetchLatestVersions, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(screenGlowDidChange(_:)), name: .lumiScreenGlowDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(claudeAdapterHealthDidChange), name: .claudeDesktopAdapterHealthDidChange, object: nil)
 		
 		/// Load installed widgets and prepare touch bar
 		AppController.shared.reloadWidgets {
@@ -93,6 +96,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 	}
 	
+	/// `lumi://glow?...` (see MarqueeAlerts.handle(url:) and docs/claude-code-hooks.md).
+	func application(_ application: NSApplication, open urls: [URL]) {
+		urls.forEach(MarqueeAlerts.handle(url:))
+	}
+
+	/// Without a Touch Bar the menu bar icon takes the glow's color while it plays.
+	@objc private func screenGlowDidChange(_ notification: Notification) {
+		mainBarItem.button?.contentTintColor = notification.object as? NSColor
+	}
+
+	@objc private func claudeAdapterHealthDidChange() {
+		claudeSelfCheckMenuItem.setBadge(ClaudeDesktopStatusService.shared.adapterLooksBroken ? "!" : nil)
+	}
+
+	@objc private func runClaudeSelfCheck() {
+		let alert = NSAlert()
+		alert.messageText = "claude-self-check.title".localized
+		alert.informativeText = ClaudeDesktopStatusService.shared.selfCheckReport()
+		NSApp.activate(ignoringOtherApps: true)
+		alert.runModal()
+	}
+
+	@objc private func exportPreset() { LumiPreset.runExportPanel() }
+	@objc private func importPreset() { LumiPreset.runImportPanel() }
+
 	func applicationWillTerminate(_ notification: Notification) {
 		/// Tear down Pock to be sure to reset user defined Touch Bar settings.
 		AppController.shared.tearDownTouchBar()
@@ -153,6 +181,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			selector: #selector(selectAdvancedSectionItem(_:)),
 			keyEquivalent: "S",
 			isAlternate: true
+		))
+		menu.addItem(NSMenuHeader.new(title: "menu.advanced.presets".localized))
+		menu.addItem(NSMenuItemCustomView.new(
+			title: "menu.advanced.export-preset".localized,
+			target: self,
+			selector: #selector(exportPreset),
+			keyEquivalent: nil
+		))
+		menu.addItem(NSMenuItemCustomView.new(
+			title: "menu.advanced.import-preset".localized,
+			target: self,
+			selector: #selector(importPreset),
+			keyEquivalent: nil
 		))
         menu.addItem(NSMenuHeader.new(title: "menu.developers".localized))
         menu.addItem(NSMenuItemCustomView.new(
@@ -256,6 +297,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			selector: #selector(previewAIMarquee),
 			keyEquivalent: nil
 		))
+		claudeSelfCheckMenuItem = NSMenuBadgeItemView.item(
+			title: "menu.ai-tools.claude-self-check".localized,
+			target: self,
+			selector: #selector(runClaudeSelfCheck),
+			keyEquivalent: nil
+		)
+		mainBarMenu.addItem(claudeSelfCheckMenuItem)
 		
 		// MARK: Advanced
 		mainBarMenu.addItem(NSMenuHeader.new(title: "menu.advanced".localized))

@@ -5,7 +5,7 @@
 //  Created by Pierluigi Galdi on 02/05/21.
 //
 
-import Foundation
+import AppKit
 
 extension NSNotification.Name {
 	static let shouldReloadLumi = NSNotification.Name("shouldReloadLumi")
@@ -183,6 +183,76 @@ internal struct Preferences {
 				return true
 			}
 			return !apps.contains(bundleId)
+		}
+	}
+}
+
+/// Export / import of Lumi's own settings as a plist file: esc rules, layout style, AI module
+/// settings (marquee colors, added apps) and the saved Touch Bar layouts. Third-party widget
+/// settings are left out on purpose: they may hold a widget's private data.
+internal enum LumiPreset {
+
+	static let format = "io.github.affectfuturetechnology.lumi.preset"
+
+	/// Allowlist; applied on export and again on import, so a file can't set anything else.
+	static func isPresetKey(_ key: String) -> Bool {
+		let plain: [Preferences.Keys] = [.escapeKeyMode, .escapeKeyApps, .escapeKeyWidth, .layoutStyle,
+										 .mouseSupportEnabled, .allowBlankTouchBar, .userDefinedPresentationMode]
+		return plain.contains { $0.rawValue == key } || key.hasPrefix("aiModule.") || key.hasPrefix("NSTouchBarConfig: ")
+	}
+
+	static func exportData() throws -> Data {
+		let all = UserDefaults.standard.dictionaryRepresentation()
+		let values = all.filter { isPresetKey($0.key) }
+		return try PropertyListSerialization.data(fromPropertyList: ["format": format, "version": 1, "values": values],
+												  format: .xml, options: 0)
+	}
+
+	/// Returns how many settings were applied.
+	@discardableResult
+	static func importData(_ data: Data) throws -> Int {
+		guard let root = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+			  root["format"] as? String == format,
+			  let values = root["values"] as? [String: Any] else {
+			throw CocoaError(.fileReadCorruptFile)
+		}
+		let accepted = values.filter { isPresetKey($0.key) }
+		accepted.forEach { UserDefaults.standard.set($0.value, forKey: $0.key) }
+		NotificationCenter.default.post(name: .didChangeEscapeKeySettings, object: nil)
+		NotificationCenter.default.post(name: .didChangeAIModuleSettings, object: nil)
+		NotificationCenter.default.post(name: .shouldReloadLumi, object: nil)
+		DockBadgeWatcher.shared.sync()
+		return accepted.count
+	}
+
+	static func runExportPanel() {
+		NSApp.activate(ignoringOtherApps: true)
+		let panel = NSSavePanel()
+		panel.nameFieldStringValue = "Lumi-preset.plist"
+		panel.allowedFileTypes = ["plist"]
+		guard panel.runModal() == .OK, let url = panel.url else { return }
+		do {
+			try exportData().write(to: url, options: .atomic)
+		} catch {
+			NSAlert(error: error).runModal()
+		}
+	}
+
+	static func runImportPanel() {
+		NSApp.activate(ignoringOtherApps: true)
+		let panel = NSOpenPanel()
+		panel.allowedFileTypes = ["plist"]
+		panel.allowsMultipleSelection = false
+		guard panel.runModal() == .OK, let url = panel.url else { return }
+		do {
+			let count = try importData(Data(contentsOf: url))
+			let alert = NSAlert()
+			alert.messageText = String(format: "preset.imported".localized, count)
+			alert.runModal()
+		} catch {
+			let alert = NSAlert()
+			alert.messageText = "preset.invalid".localized
+			alert.runModal()
 		}
 	}
 }

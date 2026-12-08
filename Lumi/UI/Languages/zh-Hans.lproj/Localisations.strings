@@ -252,3 +252,23 @@
 // MARK: Antigravity Quota
 "antigravity.quota.no-data" = "Antigravity 额度未同步（轻点刷新）";
 "antigravity.quota.today" = "今日";
+
+/* 屏幕边缘提醒 / 预设 / Claude 自检 */
+"ai-module.completion-marquee.screen-edge" = "屏幕边缘光带";
+"ai-module.completion-marquee.screen-edge.auto" = "自动（没有触控栏时）";
+"ai-module.completion-marquee.screen-edge.always" = "总是";
+"ai-module.completion-marquee.screen-edge.off" = "关闭";
+"menu.advanced.presets" = "预设";
+"menu.advanced.export-preset" = "导出预设…";
+"menu.advanced.import-preset" = "导入预设…";
+"preset.imported" = "已导入 %d 项设置";
+"preset.invalid" = "这不是 Lumi 预设文件";
+"menu.ai-tools.claude-self-check" = "检查 Claude 桌面端适配…";
+"claude-self-check.title" = "Claude 桌面端适配自检";
+"claude-self-check.accessibility" = "Lumi 已获得辅助功能权限";
+"claude-self-check.running" = "Claude 桌面端正在运行";
+"claude-self-check.window" = "读到了 Claude 的窗口";
+"claude-self-check.buttons" = "窗口里读到的按钮数";
+"claude-self-check.model" = "认出了模型按钮";
+"claude-self-check.actions" = "认出了操作按钮";
+"claude-self-check.note" = "打开一个对话再检查结果更准。❌ 多半是 Claude 更新改了界面文字，触控栏会退回快捷键。";
