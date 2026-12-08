@@ -46,7 +46,7 @@
 | Claude Code 桥接（已停用） | `scripts/install-claude-bridge.sh --uninstall` | 额度面板已删；脚本只保留用于卸载已装进 ~/.claude/settings.json 的 hooks/状态栏 |
 | 应用生命周期与切换 | `Pock/AppController.swift`、`Pock/Utilities/HotKey.swift`、`Pock/Private/TouchBarHelper.swift` | 双击 Control 隐藏/恢复（`isHiddenByUser` + `minimize/deminimize`）、跨所有 function row 隐藏 `×` 按钮 |
 | 中英文本地化 | `Pock/UI/Languages/zh-Hans.lproj/Localisations.strings`、`en.lproj/Localisations.strings` | 完整简体中文菜单与提示 |
-| 图标与品牌素材 | `Pock/Bundle/Assets.xcassets/`、`branding/` | V3 Apple 液态玻璃 AppIcon（10 尺寸）、18/36/54px 菜单栏模板图标、原始 `MAKE CHANGE` 参考图 |
+| 图标与品牌素材 | `Pock/Bundle/Assets.xcassets/`、`branding/lumi/` | 2026-12-08 起用 Lumi「触控条胶囊」AppIcon；菜单栏模板图标为 `pock-inner-icon`（内容是 `LumiStatusTemplate.pdf`），暂停版 `lumi-status-paused` 已入库未使用；旧 V3 星环素材仍在 `branding/` |
 
 ---
 
