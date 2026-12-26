@@ -25,7 +25,8 @@ private func rgb(_ hex: UInt32) -> NSColor {
 internal extension MarqueePalette {
 	static let claude = MarqueePalette(colors: [rgb(0xD97757), rgb(0xF2B08F), rgb(0xC15F3C), rgb(0xE8956F)], banded: false)
 	static let google = MarqueePalette(colors: [rgb(0x4285F4), rgb(0xEA4335), rgb(0xFBBC05), rgb(0x34A853)], banded: true)
-	static let wechat = MarqueePalette(colors: [rgb(0x07C160), rgb(0x2DD47E), rgb(0x05A050), rgb(0x7BE3A4)], banded: false)
+	static let workbuddyCN = MarqueePalette(colors: [rgb(0x07C160), rgb(0x34D399), rgb(0x05964C), rgb(0x6EE7B7)], banded: false)
+	static let workbuddyIntl = MarqueePalette(colors: [rgb(0x07C160), rgb(0xFFFFFF), rgb(0x10B981), rgb(0xF1F5F9)], banded: true)
 
 	/// One color, flowing between a lighter and a darker shade of itself.
 	static func single(_ color: NSColor) -> MarqueePalette {
@@ -37,14 +38,15 @@ internal extension MarqueePalette {
 }
 
 internal enum MarqueeAlertSource: String, CaseIterable {
-	case claude, antigravity, wechat
+	case claude, antigravity, workbuddyCN, workbuddyIntl
 
 	var titleKey: String { return "ai-module.completion-marquee.source.\(rawValue)" }
 	var brandPalette: MarqueePalette {
 		switch self {
 		case .claude: return .claude
 		case .antigravity: return .google
-		case .wechat: return .wechat
+		case .workbuddyCN: return .workbuddyCN
+		case .workbuddyIntl: return .workbuddyIntl
 		}
 	}
 	var defaultCustomColor: NSColor { return brandPalette.colors[0] }
@@ -93,8 +95,8 @@ internal enum MarqueeAlerts {
 		switch source {
 		case .claude: return AIModuleRegistry.shared.claudeDesktop.setting("completionMarquee")
 		case .antigravity: return true
-		// Off until the user turns it on: it watches another app.
-		case .wechat: return UserDefaults.standard.object(forKey: module.defaultsKey("wechat")) as? Bool ?? false
+		case .workbuddyCN: return AIModuleRegistry.shared.workbuddyCN.setting("completionMarquee")
+		case .workbuddyIntl: return AIModuleRegistry.shared.workbuddyIntl.setting("completionMarquee")
 		}
 	}
 
@@ -135,7 +137,8 @@ internal enum MarqueeAlerts {
 		switch source {
 		case .claude: return [ClaudeDesktopStatusService.bundleIdentifier]
 		case .antigravity: return AntigravityQuotaService.antigravityBundleIdentifiers
-		case .wechat: return DockBadgeWatcher.weChatBundleIdentifiers
+		case .workbuddyCN: return [WorkBuddyEdition.domestic.bundleIdentifier]
+		case .workbuddyIntl: return [WorkBuddyEdition.international.bundleIdentifier]
 		}
 	}
 
@@ -184,6 +187,11 @@ internal enum MarqueeAlerts {
 		}
 		guard let app = app?.lowercased() else { return .rainbow }
 		if let source = MarqueeAlertSource(rawValue: app) { return palette(for: source) }
+		switch app {
+		case "workbuddy", "workbuddy-cn", "workbuddycn": return palette(for: .workbuddyCN)
+		case "workbuddy-intl", "workbuddyintl", "workbuddy-ai": return palette(for: .workbuddyIntl)
+		default: break
+		}
 		if let custom = customApps.first(where: { $0.bundleIdentifier.lowercased() == app }) { return custom.palette }
 		return .rainbow
 	}
@@ -326,7 +334,6 @@ internal extension MarqueeAlerts {
 internal final class DockBadgeWatcher {
 
 	static let shared = DockBadgeWatcher()
-	static let weChatBundleIdentifiers: Set<String> = ["com.tencent.xinWeChat", "com.tencent.WeChat"]
 
 	private let queue = DispatchQueue(label: "io.github.affectfuturetechnology.lumi.dockBadges", qos: .utility)
 	private var timer: DispatchSourceTimer?
@@ -341,7 +348,6 @@ internal final class DockBadgeWatcher {
 	func sync() {
 		var ids = Set<String>()
 		if AIModuleRegistry.shared.completionMarquee.isEnabled {
-			if MarqueeAlerts.isSourceEnabled(.wechat) { ids.formUnion(Self.weChatBundleIdentifiers) }
 			ids.formUnion(MarqueeAlerts.customApps.filter { $0.enabled }.map { $0.bundleIdentifier })
 		}
 		queue.async { [weak self] in
@@ -369,11 +375,7 @@ internal final class DockBadgeWatcher {
 			let count = counts[id] ?? 0
 			defer { lastCounts[id] = count }
 			guard let previous = lastCounts[id], count > previous else { continue }
-			if Self.weChatBundleIdentifiers.contains(id) {
-				MarqueeAlerts.fire(.wechat)
-			} else {
-				MarqueeAlerts.fireCustom(bundleIdentifier: id)
-			}
+			MarqueeAlerts.fireCustom(bundleIdentifier: id)
 		}
 	}
 
@@ -485,16 +487,7 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		onlyBgNote.preferredMaxLayoutWidth = 420
 		stack.addArrangedSubview(onlyBgNote)
 
-		let wechat = NSButton(checkboxWithTitle: "ai-module.completion-marquee.wechat".localized, target: self, action: #selector(didToggleWeChat(_:)))
-		wechat.state = MarqueeAlerts.isSourceEnabled(.wechat) ? .on : .off
-		stack.addArrangedSubview(wechat)
-		let note = NSTextField(wrappingLabelWithString: "ai-module.completion-marquee.wechat-note".localized)
-		note.textColor = .secondaryLabelColor
-		note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-		note.preferredMaxLayoutWidth = 420
-		stack.addArrangedSubview(note)
-
-		stack.setCustomSpacing(18, after: note)
+		stack.setCustomSpacing(18, after: onlyBgNote)
 		let customHeader = NSTextField(labelWithString: "ai-module.completion-marquee.custom-apps".localized)
 		customHeader.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
 		stack.addArrangedSubview(customHeader)
@@ -586,11 +579,10 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 		panel.directoryURL = URL(fileURLWithPath: "/Applications")
 		guard panel.runModal() == .OK else { return }
 		var apps = MarqueeAlerts.customApps
-		let builtIn = DockBadgeWatcher.weChatBundleIdentifiers
 		var added: [MarqueeCustomApp] = []
 		for url in panel.urls {
 			guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
-				  !builtIn.contains(id), !apps.contains(where: { $0.bundleIdentifier == id }) else { continue }
+				  !apps.contains(where: { $0.bundleIdentifier == id }) else { continue }
 			let name = (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
 			let hex = dominantIconColorHex(forAppAt: url.path)
 			let entry = MarqueeCustomApp(bundleIdentifier: id, name: name, path: url.path, colorHex: hex)
@@ -661,10 +653,6 @@ internal final class MarqueeAlertsSettingsViewController: NSViewController {
 
 	@objc private func didToggleOnlyBackground(_ sender: NSButton) {
 		MarqueeAlerts.onlyWhenInBackground = sender.state == .on
-	}
-
-	@objc private func didToggleWeChat(_ sender: NSButton) {
-		AIModuleRegistry.shared.completionMarquee.setSetting("wechat", sender.state == .on)
 	}
 }
 

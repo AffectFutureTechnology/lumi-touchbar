@@ -1,9 +1,9 @@
 # STATUS.md — Lumi 流光实时进度与交接单
 
-> 最后更新：2026-12-23（by Antigravity）
+> 最后更新：2026-12-26（by Antigravity）
 
 ## 1. 当前版本与安装状态
-- **当前分支**：`custom`（`origin/main` 在 `a8bbfe7`，本地新增 2 个未推送功能提交 `958fe0a`、`e61f915`）
+- **当前分支**：`custom`（与 `origin/main` 已同步，含共享记忆三件套 + WorkBuddy 双版本 Touch Bar + 4 色流光）
 - **本机运行版本**：`/Applications/Lumi.app`（`0.10.0`，Release 通用架构，`Authority=Touch Bar Local Signing`，`flags=0x0(none)`）
 - **最新已发布标签**：`v0.10.0`（位于 `30dbefb`）
 
