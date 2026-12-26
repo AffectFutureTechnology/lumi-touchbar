@@ -79,6 +79,8 @@
 		737926CEB6E2EFC123E59B0D /* MarqueeAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67368B52B68C082D0BA5DE57 /* MarqueeAlerts.swift */; };
 		7C1AD00326455D0D00768B08 /* ClaudeDesktopStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD00426455D0D00768B08 /* ClaudeDesktopStatusService.swift */; };
 		7C1AD00526455D0D00768B08 /* ClaudeDesktopTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD00626455D0D00768B08 /* ClaudeDesktopTouchBarController.swift */; };
+		7C1AD01326455D0D00768B08 /* WorkBuddyStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD01426455D0D00768B08 /* WorkBuddyStatusService.swift */; };
+		7C1AD01526455D0D00768B08 /* WorkBuddyTouchBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1AD01626455D0D00768B08 /* WorkBuddyTouchBarController.swift */; };
 		80F6ED9E941CB99A898BECF2 /* Pods_Lumi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7AE9B256A4CB4701408B60C0 /* Pods_Lumi.framework */; };
 /* End PBXBuildFile section */
 
@@ -212,6 +214,8 @@
 		7AE9B256A4CB4701408B60C0 /* Pods_Lumi.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Lumi.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C1AD00426455D0D00768B08 /* ClaudeDesktopStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeDesktopStatusService.swift; sourceTree = "<group>"; };
 		7C1AD00626455D0D00768B08 /* ClaudeDesktopTouchBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeDesktopTouchBarController.swift; sourceTree = "<group>"; };
+		7C1AD01426455D0D00768B08 /* WorkBuddyStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkBuddyStatusService.swift; sourceTree = "<group>"; };
+		7C1AD01626455D0D00768B08 /* WorkBuddyTouchBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkBuddyTouchBarController.swift; sourceTree = "<group>"; };
 		9FAB0C2306CA63DF211D8910 /* Pods-Lumi.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Lumi.debug.xcconfig"; path = "Target Support Files/Pods-Lumi/Pods-Lumi.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -575,6 +579,7 @@
 				34291B9226455D1900768B08 /* EmptyTouchBarController */,
 				34291C0526455D1900768B08 /* AntigravityQuota */,
 				7C1AD00726455D1900768B08 /* ClaudeDesktop */,
+				7C1AD01726455D1900768B08 /* WorkBuddy */,
 				0E0389AFDDD63E50D41840B6 /* AIModules */,
 			);
 			path = TouchBar;
@@ -694,6 +699,15 @@
 				7C1AD00626455D0D00768B08 /* ClaudeDesktopTouchBarController.swift */,
 			);
 			path = ClaudeDesktop;
+			sourceTree = "<group>";
+		};
+		7C1AD01726455D1900768B08 /* WorkBuddy */ = {
+			isa = PBXGroup;
+			children = (
+				7C1AD01426455D0D00768B08 /* WorkBuddyStatusService.swift */,
+				7C1AD01626455D0D00768B08 /* WorkBuddyTouchBarController.swift */,
+			);
+			path = WorkBuddy;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -946,6 +960,8 @@
 				34291C0A26455D0D00768B08 /* AIOverlayTouchBarController.swift in Sources */,
 				7C1AD00326455D0D00768B08 /* ClaudeDesktopStatusService.swift in Sources */,
 				7C1AD00526455D0D00768B08 /* ClaudeDesktopTouchBarController.swift in Sources */,
+				7C1AD01326455D0D00768B08 /* WorkBuddyStatusService.swift in Sources */,
+				7C1AD01526455D0D00768B08 /* WorkBuddyTouchBarController.swift in Sources */,
 				34564DF825F83E490093E5E0 /* DispatchQueue-Extensions.swift in Sources */,
 				34291B64263EDAD500768B08 /* Preferences.swift in Sources */,
 				34291B852643562900768B08 /* Errors.swift in Sources */,

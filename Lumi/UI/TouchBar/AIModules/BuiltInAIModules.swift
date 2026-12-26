@@ -70,6 +70,42 @@ internal final class ClaudeDesktopAIModule: AIModule {
 	}
 }
 
+internal final class WorkBuddyCNAIModule: AIModule {
+	let id = "workbuddyCN"
+	var name: String { return "ai-module.workbuddy-cn.name".localized }
+	var summary: String { return "ai-module.workbuddy-cn.desc".localized }
+	var icon: NSImage? { return symbol("doc.text") }
+	var triggerBundleIdentifiers: Set<String> { return [WorkBuddyEdition.domestic.bundleIdentifier] }
+	func makeOverlay(for bundleIdentifier: String) -> AIOverlayTouchBarController? {
+		let controller: WorkBuddyTouchBarController = WorkBuddyTouchBarController.load()
+		controller.edition = .domestic
+		return controller
+	}
+	func makeSettingsViewController() -> NSViewController? {
+		return AIModuleSettingsViewController(module: self, toggles: [
+			("completionMarquee", "ai-module.claude-desktop.completion-marquee")
+		])
+	}
+}
+
+internal final class WorkBuddyIntlAIModule: AIModule {
+	let id = "workbuddyIntl"
+	var name: String { return "ai-module.workbuddy-intl.name".localized }
+	var summary: String { return "ai-module.workbuddy-intl.desc".localized }
+	var icon: NSImage? { return symbol("globe") }
+	var triggerBundleIdentifiers: Set<String> { return [WorkBuddyEdition.international.bundleIdentifier] }
+	func makeOverlay(for bundleIdentifier: String) -> AIOverlayTouchBarController? {
+		let controller: WorkBuddyTouchBarController = WorkBuddyTouchBarController.load()
+		controller.edition = .international
+		return controller
+	}
+	func makeSettingsViewController() -> NSViewController? {
+		return AIModuleSettingsViewController(module: self, toggles: [
+			("completionMarquee", "ai-module.claude-desktop.completion-marquee")
+		])
+	}
+}
+
 internal final class AIQuickBarAIModule: AIModule {
 	let id = "aiQuickBar"
 	var name: String { return "ai-module.quick-bar.name".localized }

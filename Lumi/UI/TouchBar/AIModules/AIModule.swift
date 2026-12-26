@@ -62,6 +62,8 @@ internal final class AIModuleRegistry {
 	let dockButton = DockButtonAIModule()
 	let antigravity = AntigravityAIModule()
 	let claudeDesktop = ClaudeDesktopAIModule()
+	let workbuddyCN = WorkBuddyCNAIModule()
+	let workbuddyIntl = WorkBuddyIntlAIModule()
 	let quickBar = AIQuickBarAIModule()
 	let completionMarquee = CompletionMarqueeAIModule()
 
@@ -69,7 +71,7 @@ internal final class AIModuleRegistry {
 	let modules: [AIModule]
 
 	private init() {
-		modules = [escapeKey, dockButton, antigravity, claudeDesktop, quickBar, completionMarquee]
+		modules = [escapeKey, dockButton, antigravity, claudeDesktop, workbuddyCN, workbuddyIntl, quickBar, completionMarquee]
 		migrateLegacyPreferences()
 	}
 

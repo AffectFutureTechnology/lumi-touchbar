@@ -188,6 +188,14 @@ internal class LumiTouchBarController: PKTouchBarMouseController {
 			// Watches Claude Desktop in the background too, for the completion marquee.
 			ClaudeDesktopStatusService.shared.startIfNeeded()
 		}
+		if registry.workbuddyCN.isEnabled
+			|| (registry.completionMarquee.isEnabled && registry.workbuddyCN.setting("completionMarquee")) {
+			WorkBuddyStatusService.domestic.startIfNeeded()
+		}
+		if registry.workbuddyIntl.isEnabled
+			|| (registry.completionMarquee.isEnabled && registry.workbuddyIntl.setting("completionMarquee")) {
+			WorkBuddyStatusService.international.startIfNeeded()
+		}
 		guard let activeId = bundleId, let module = registry.overlayModule(for: activeId) else {
 			dismissAntigravityQuotaPanel()
 			return
